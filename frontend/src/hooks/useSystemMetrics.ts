@@ -15,8 +15,8 @@ export function useSystemMetrics() {
   const [connected, setConnected] = useState(false)
 
   const wsCleanupRef = useRef<(() => void) | null>(null)
-  const intervalRef = useRef<NodeJS.Timeout | null>(null)
-  const historyIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const historyIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const fetchOverview = useCallback(async () => {
     try {

@@ -7,10 +7,10 @@ import { useSystemMetrics } from '@/hooks'
 import { cn } from '@/utils/cn'
 
 const TIME_RANGES = [
-  { value: '1h', label: '1 Hour' },
-  { value: '6h', label: '6 Hours' },
-  { value: '24h', label: '24 Hours' },
-  { value: '7d', label: '7 Days' },
+  { value: '1h', label: '1 Hour', points: 60 },
+  { value: '6h', label: '6 Hours', points: 72 },
+  { value: '24h', label: '24 Hours', points: 144 },
+  { value: '7d', label: '7 Days', points: 168 },
 ] as const
 
 type TimeRange = typeof TIME_RANGES[number]['value']

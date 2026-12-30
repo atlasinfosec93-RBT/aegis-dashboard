@@ -8,7 +8,7 @@ interface CircularProgressProps {
   showValue?: boolean
   label?: string
   subLabel?: string
-  color?: 'accent' | 'success' | 'warning' | 'danger'
+  color?: 'accent' | 'success' | 'warning' | 'danger' | 'silver'
   animated?: boolean
   className?: string
 }
@@ -18,6 +18,7 @@ const COLOR_MAP = {
   success: 'stroke-aegis-success',
   warning: 'stroke-aegis-warning',
   danger: 'stroke-aegis-danger',
+  silver: 'stroke-aegis-silver-dim',
 }
 
 const BG_COLOR_MAP = {
@@ -25,6 +26,7 @@ const BG_COLOR_MAP = {
   success: 'stroke-aegis-success/10',
   warning: 'stroke-aegis-warning/10',
   danger: 'stroke-aegis-danger/10',
+  silver: 'stroke-aegis-silver-dim/10',
 }
 
 export function CircularProgress({
@@ -110,7 +112,7 @@ interface ProgressRingProps {
   value: number
   size?: number
   strokeWidth?: number
-  color?: 'accent' | 'success' | 'warning' | 'danger'
+  color?: 'accent' | 'success' | 'warning' | 'danger' | 'silver'
   className?: string
   children?: React.ReactNode
 }

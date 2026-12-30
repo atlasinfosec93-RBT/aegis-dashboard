@@ -17,6 +17,7 @@ interface AlertFeedProps {
   alerts: Alert[]
   maxItems?: number
   onDismiss?: (id: string) => void
+  onAcknowledge?: (id: string) => void
   onViewAll?: () => void
   className?: string
 }

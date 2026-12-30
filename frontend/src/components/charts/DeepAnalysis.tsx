@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import {
   TrendingUp, TrendingDown, Minus, AlertTriangle, CheckCircle,
-  Info, BarChart2, LineChart, PieChart, Zap, Eye, Search,
-  Filter, Download, RefreshCw, ChevronDown, ChevronUp
+  ChevronDown, ChevronUp, LineChart, PieChart, Search, Zap, BarChart2
 } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { Card } from '@/components/ui'
-import { PremiumLineChart, PremiumAreaChart, PremiumBarChart, PremiumDonutChart } from './PremiumCharts'
+import { PremiumAreaChart } from './PremiumCharts'
 
 interface TimeSeriesPoint {
   time: string
@@ -94,11 +93,10 @@ interface StatisticalPanelProps {
   className?: string
 }
 
-export function StatisticalPanel({ title, data, valueKey, unit = '', color = 'primary', className }: StatisticalPanelProps) {
+export function StatisticalPanel({ title, data, valueKey, unit = '', className }: StatisticalPanelProps) {
   const stats = useMemo(() => calculateStatistics(data, valueKey), [data, valueKey])
   const [expanded, setExpanded] = useState(false)
 
-  const trendIcon = stats.trend === 'up' ? TrendingUp : stats.trend === 'down' ? TrendingDown : Minus
   const trendColor = stats.trend === 'up' ? 'text-aegis-success' : stats.trend === 'down' ? 'text-aegis-danger' : 'text-aegis-text-muted'
 
   return (
@@ -417,7 +415,6 @@ export function CorrelationMatrix({ data, keys, labels, className }: Correlation
                 </td>
                 {keys.map((key2, j) => {
                   const corr = matrix[i][j]
-                  const absCorr = Math.abs(corr)
                   return (
                     <td key={key2} className="p-2">
                       <div
@@ -572,7 +569,6 @@ export function Forecast({ data, valueKey, forecastSteps = 10, className }: Fore
     const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX)
     const intercept = (sumY - slope * sumX) / n
     
-    const lastTime = data[data.length - 1].time
     const results = []
     for (let i = 1; i <= forecastSteps; i++) {
       const predicted = intercept + slope * (n + i - 1)

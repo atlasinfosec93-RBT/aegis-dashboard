@@ -55,7 +55,7 @@ interface SystemVitalsProps {
   memory: { usage: number; used: number; total: number; trend?: number }
   disk: { usage: number; used: number; total: number; trend?: number }
   network: { upload: number; download: number }
-  battery?: { percentage: number; health: number; status: 'charging' | 'discharging' | 'full' }
+  battery?: { percentage: number; health: number; status: 'charging' | 'discharging' | 'full' | 'unknown' }
 }
 
 export function SystemVitals({ cpu, memory, disk, network, battery }: SystemVitalsProps) {

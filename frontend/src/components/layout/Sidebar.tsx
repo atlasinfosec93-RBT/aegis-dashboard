@@ -73,8 +73,12 @@ export function Sidebar() {
                 title={collapsed ? item.name : undefined}
                 aria-current={isActive ? 'page' : undefined}
               >
-                <Icon className={cn('h-5 w-5 flex-shrink-0 transition-transform duration-200', active && 'text-aegis-accent')} aria-hidden="true" />
-                {!collapsed && <span className="truncate">{item.name}</span>}
+                {({ isActive: active }) => (
+                  <>
+                    <Icon className={cn('h-5 w-5 flex-shrink-0 transition-transform duration-200', active && 'text-aegis-accent')} aria-hidden="true" />
+                    {!collapsed && <span className="truncate">{item.name}</span>}
+                  </>
+                )}
               </NavLink>
             )
           })}

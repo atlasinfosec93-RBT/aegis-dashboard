@@ -10,7 +10,7 @@ class ApiClient {
   private wsMaxReconnectAttempts = 5
   private wsReconnectDelay = 2000
   private wsUrl: string
-  private messageHandlers: Map<string, Set<(data: unknown) => void>> = new Map()
+  private messageHandlers: Map<string, Set<(data: any) => void>> = new Map()
   private connectionListeners: Set<(connected: boolean) => void> = new Set()
 
   constructor() {

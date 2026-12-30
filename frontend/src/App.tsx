@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route } from 'react-router-dom'
-import MainLayout from './components/layout/MainLayout'
+import { MainLayout } from './components/layout/MainLayout'
 import { PageLoader } from './components/ui/LoadingSkeleton'
 
 const Overview = lazy(() => import('./pages/Overview'))

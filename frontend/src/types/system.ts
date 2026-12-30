@@ -122,12 +122,14 @@ export interface ProcessInfo {
   createTime: number
   numThreads: number
   ppid: number
+  [key: string]: string | number | undefined
 }
 
 export interface CpuHistoryPoint {
   time: string
   usage: number
   [key: `core${number}`]: number
+  [key: string]: string | number
 }
 
 export interface MemoryHistoryPoint {
@@ -137,16 +139,24 @@ export interface MemoryHistoryPoint {
   cached: number
   buffers: number
   swapUsed: number
+  [key: string]: string | number
 }
 
 export interface NetworkHistoryPoint {
   time: string
   upload: number
   download: number
+  [key: string]: string | number
 }
 
 export interface DiskHistoryPoint {
   time: string
   readBytes: number
   writeBytes: number
+  [key: string]: string | number
+}
+
+export interface DataPoint {
+  time: string
+  [key: string]: string | number | undefined
 }

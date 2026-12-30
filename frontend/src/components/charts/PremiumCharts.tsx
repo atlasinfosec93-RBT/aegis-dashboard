@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from 'react'
+import { useState, useRef } from 'react'
 import {
   AreaChart as RechartsAreaChart,
   Area,
@@ -20,11 +20,7 @@ import {
 } from 'recharts'
 import { motion, AnimatePresence } from 'framer-motion'
 import { cn } from '@/utils/cn'
-
-interface DataPoint {
-  time: string
-  [key: string]: string | number
-}
+import type { DataPoint } from '@/types/system'
 
 const PREMIUM_COLORS = {
   primary: '#00d4ff',
@@ -39,10 +35,13 @@ const PREMIUM_COLORS = {
 
 const GRADIENTS = {
   primary: 'gradient-premium-primary',
+  secondary: 'gradient-premium-secondary',
   success: 'gradient-premium-success',
   warning: 'gradient-premium-warning',
   danger: 'gradient-premium-danger',
+  info: 'gradient-premium-info',
   silver: 'gradient-premium-silver',
+  silverDim: 'gradient-premium-silver-dim',
 }
 
 interface PremiumLineChartProps {
@@ -206,7 +205,7 @@ export function PremiumLineChart({
             />
           )}
 
-          {lines.map((line, index) => (
+          {lines.map((line) => (
             <g key={line.dataKey}>
               <Area
                 type="monotone"
@@ -216,7 +215,7 @@ export function PremiumLineChart({
                 fill={`url(#${GRADIENTS[line.color]})`}
                 isAnimationActive={animated}
                 animationDuration={1000}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
                 opacity={activeLine === line.dataKey ? 1 : activeLine && activeLine !== line.dataKey ? 0.15 : 1}
                 onMouseEnter={() => setActiveLine(line.dataKey)}
                 onMouseLeave={() => setActiveLine(null)}
@@ -231,7 +230,7 @@ export function PremiumLineChart({
                 activeDot={{ r: 6, strokeWidth: 3, stroke: PREMIUM_COLORS[line.color] }}
                 isAnimationActive={animated}
                 animationDuration={1000}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
                 name={line.name}
                 opacity={activeLine === line.dataKey ? 1 : activeLine && activeLine !== line.dataKey ? 0.3 : 1}
               />
@@ -390,11 +389,11 @@ export function PremiumAreaChart({
             fill={`url(#${gradientId})`}
             isAnimationActive={true}
             animationDuration={1200}
-            animationEasing="easeOut"
+            animationEasing="ease-out"
             name={name}
           />
 
-          {threshold.map((t, i) => (
+          {threshold.map((_t, i) => (
             <Area
               key={`threshold-${i}`}
               type="monotone"
@@ -417,7 +416,7 @@ interface PremiumBarChartProps {
     dataKey: string
     name: string
     color: keyof typeof PREMIUM_COLORS
-    radius?: number[]
+    radius?: [number, number, number, number]
   }>
   height?: number
   showGrid?: boolean
@@ -517,18 +516,18 @@ export function PremiumBarChart({
               />
             )}
 
-            {bars.map((bar, index) => (
+            {bars.map((bar, _index) => (
               <Bar
                 key={bar.dataKey}
                 dataKey={bar.dataKey}
                 stackId={stacked ? 'a' : undefined}
                 fill={PREMIUM_COLORS[bar.color]}
-                radius={bar.radius || [0, 6, 6, 0]}
+                radius={bar.radius || [0, 6, 6, 0] as const}
                 name={bar.name}
                 maxBarSize={barSize}
                 isAnimationActive={true}
                 animationDuration={800}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
               >
                 {data.map((_, i) => (
                   <Cell
@@ -600,16 +599,16 @@ export function PremiumBarChart({
                 dataKey={bar.dataKey}
                 stackId={stacked ? 'a' : undefined}
                 fill={PREMIUM_COLORS[bar.color]}
-                radius={bar.radius || [6, 6, 0, 0]}
+                radius={bar.radius || [6, 6, 0, 0] as const}
                 name={bar.name}
                 maxBarSize={barSize}
                 isAnimationActive={true}
                 animationDuration={800}
-                animationEasing="easeOut"
+                animationEasing="ease-out"
               >
                 {data.map((_, i) => (
                   <Cell key={`cell-${bar.dataKey}-${i}`} fill={PREMIUM_COLORS[bar.color]} />
-                )}
+                ))}
               </Bar>
             ))}
 
@@ -759,7 +758,6 @@ interface PremiumDonutChartProps {
   outerRadius?: number
   showTooltip?: boolean
   showLegend?: boolean
-  animated?: boolean
   className?: string
   total?: number
   unit?: string
@@ -772,7 +770,6 @@ export function PremiumDonutChart({
   outerRadius = 100,
   showTooltip = true,
   showLegend = true,
-  animated = true,
   className,
   total,
   unit = '',
@@ -864,21 +861,24 @@ export function PremiumDonutChart({
             exit={{ opacity: 0, y: -10 }}
             className="mt-4 p-3 rounded-lg bg-aegis-bg-tertiary border border-aegis-border text-center"
           >
-            const segment = data.find(d => d.name === activeSegment)
-            {segment && (
-              <>
-                <div className="flex items-center justify-center gap-2 mb-1">
-                  <span className={cn('w-3 h-3 rounded-full', `bg-${segment.color}`)} />
-                  <span className="text-body font-medium text-aegis-text-primary">{segment.name}</span>
-                </div>
-                <div className="text-heading-sm font-bold text-aegis-text-primary tabular-nums">
-                  {segment.value.toLocaleString()}{unit && ` ${unit}`}
-                </div>
-                <div className="text-caption text-aegis-text-muted">
-                  {((segment.value / computedTotal) * 100).toFixed(1)}%
-                </div>
-              </>
-            )}
+            {(() => {
+              const segment = data.find(d => d.name === activeSegment)
+              if (!segment) return null
+              return (
+                <>
+                  <div className="flex items-center justify-center gap-2 mb-1">
+                    <span className={cn('w-3 h-3 rounded-full', `bg-${segment.color}`)} />
+                    <span className="text-body font-medium text-aegis-text-primary">{segment.name}</span>
+                  </div>
+                  <div className="text-heading-sm font-bold text-aegis-text-primary tabular-nums">
+                    {segment.value.toLocaleString()}{unit && ` ${unit}`}
+                  </div>
+                  <div className="text-caption text-aegis-text-muted">
+                    {((segment.value / computedTotal) * 100).toFixed(1)}%
+                  </div>
+                </>
+              )
+            })()}
           </motion.div>
         </AnimatePresence>
       )}

@@ -42,8 +42,9 @@ export function MetricCard({
   variant = 'default',
   className,
 }: MetricCardProps) {
-  const trendDirection = trend?.value > 0 ? 'up' : trend?.value < 0 ? 'down' : 'neutral'
-  const trendIcon = trendDirection === 'up' ? TrendingUp : trendDirection === 'down' ? TrendingDown : Minus
+  const trendValue = trend?.value ?? 0
+  const trendDirection = trendValue > 0 ? 'up' : trendValue < 0 ? 'down' : 'neutral'
+  const TrendIcon = trendDirection === 'up' ? TrendingUp : trendDirection === 'down' ? TrendingDown : Minus
   const trendColor = trendDirection === 'up' ? 'text-aegis-success' : trendDirection === 'down' ? 'text-aegis-danger' : 'text-aegis-text-muted'
 
   return (
@@ -63,9 +64,9 @@ export function MetricCard({
           </div>
           {trend && (
             <div className={cn('flex items-center gap-1 mt-2', trendColor)}>
-              <trendIcon className="h-3.5 w-3.5" />
+              <TrendIcon className="h-3.5 w-3.5" />
               <span className="text-caption font-medium">
-                {trend.value > 0 ? '+' : ''}{trend.value.toFixed(1)}%
+                {trendValue > 0 ? '+' : ''}{trendValue.toFixed(1)}%
               </span>
               {trend.label && (
                 <span className="text-caption text-aegis-text-muted">{trend.label}</span>

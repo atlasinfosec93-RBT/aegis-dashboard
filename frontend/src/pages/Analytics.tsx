@@ -41,11 +41,11 @@ const generateMockData = (points: number, baseValue: number, variance: number, t
 
 const mockData = generateMockData(120, 50, 15, 0.02)
 const mockCorrelationData = {
-  cpu: mockData.map(d => ({ time: d.time, cpu: d.cpu })),
-  memory: mockData.map(d => ({ time: d.time, memory: d.memory })),
-  disk: mockData.map(d => ({ time: d.time, disk: d.disk })),
-  network: mockData.map(d => ({ time: d.time, network: d.network / 1024 / 1024 })),
-  temperature: mockData.map(d => ({ time: d.time, temperature: d.temperature })),
+  cpu: mockData.map(d => ({ time: d.time, value: d.cpu })),
+  memory: mockData.map(d => ({ time: d.time, value: d.memory })),
+  disk: mockData.map(d => ({ time: d.time, value: d.disk })),
+  network: mockData.map(d => ({ time: d.time, value: d.network / 1024 / 1024 })),
+  temperature: mockData.map(d => ({ time: d.time, value: d.temperature })),
 }
 
 export default function Analytics() {

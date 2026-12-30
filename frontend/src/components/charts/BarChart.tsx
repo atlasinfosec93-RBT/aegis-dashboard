@@ -9,11 +9,7 @@ import {
   Cell,
 } from 'recharts'
 import { cn } from '@/utils/cn'
-
-interface DataPoint {
-  time: string
-  [key: string]: string | number
-}
+import type { DataPoint } from '@/types/system'
 
 interface BarChartProps {
   data: DataPoint[]
@@ -28,9 +24,9 @@ interface BarChartProps {
   showYAxis?: boolean
   showTooltip?: boolean
   barSize?: number
-  radius?: number
+  radius?: [number, number, number, number]
   className?: string
-  yDomain?: [number, number]
+  yDomain?: [number | 'auto', number | 'auto']
 }
 
 const COLORS = {
@@ -50,9 +46,9 @@ export function BarChart({
   showYAxis = false,
   showTooltip = true,
   barSize = 12,
-  radius = [4, 4, 0, 0],
+  radius = [4, 4, 0, 0] as const,
   className,
-  yDomain = [0, 'auto'],
+  yDomain = [0, 'auto'] as const,
 }: BarChartProps) {
   if (!data.length) {
     return (
@@ -126,7 +122,7 @@ export function BarChart({
             />
           )}
 
-          {dataKeys.map((dataKey, index) => (
+          {dataKeys.map((dataKey, _index) => (
             <Bar
               key={dataKey.key}
               dataKey={dataKey.key}
@@ -240,7 +236,7 @@ export function StackedBarChart({
             />
           )}
 
-          {dataKeys.map((dataKey, index) => (
+          {dataKeys.map((dataKey, _index) => (
             <Bar
               key={dataKey.key}
               dataKey={dataKey.key}

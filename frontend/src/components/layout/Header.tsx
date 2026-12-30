@@ -5,17 +5,15 @@ import {
   User,
   LogOut,
   Menu,
-  X,
   Wifi,
   WifiOff,
   Database,
-  DatabaseOff,
   Zap,
   ZapOff,
+  Settings,
 } from 'lucide-react'
 import { cn } from '@/utils/cn'
 import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/Card'
 
 const pages = [
   { name: 'Overview', href: '/', icon: 'LayoutDashboard' },
@@ -29,9 +27,9 @@ const pages = [
 ]
 
 const statusItems = [
-  { label: 'API', status: 'connected', icon: Database, iconOff: DatabaseOff },
-  { label: 'WebSocket', status: 'connected', icon: Wifi, iconOff: WifiOff },
-  { label: 'Monitoring', status: 'active', icon: Zap, iconOff: ZapOff },
+  { label: 'API', status: 'connected', icon: Database },
+  { label: 'WebSocket', status: 'connected', icon: Wifi },
+  { label: 'Monitoring', status: 'active', icon: Zap },
 ]
 
 export function Header({ onMenuClick }: { onMenuClick: () => void }) {
@@ -49,8 +47,6 @@ export function Header({ onMenuClick }: { onMenuClick: () => void }) {
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
-
-  const currentPage = pages.find(p => location.pathname === p.href || (p.href !== '/' && location.pathname.startsWith(p.href)))
 
   return (
     <header className="sticky top-0 z-30 glass-panel border-b border-aegis-border">

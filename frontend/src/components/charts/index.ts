@@ -14,5 +14,4 @@ export {
   CorrelationMatrix, 
   AnomalyDetector, 
   Forecast,
-  InsightCard 
 } from './DeepAnalysis'

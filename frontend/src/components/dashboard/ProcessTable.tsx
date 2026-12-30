@@ -3,28 +3,17 @@ import { cn } from '@/utils/cn'
 import { Card } from '@/components/ui'
 import { Search, ChevronUp, ChevronDown, Filter, X, Cpu, MemoryStick, Activity } from 'lucide-react'
 import { formatDistanceToNow } from 'date-fns'
-
-interface Process {
-  pid: number
-  name: string
-  user: string
-  cpu: number
-  memory: number
-  memoryBytes: number
-  status: 'running' | 'sleeping' | 'stopped' | 'zombie' | 'idle'
-  command: string
-  startTime: string
-  threads?: number
-  ppid?: number
-}
+import type { ProcessInfo } from '@/types/system'
 
 interface ProcessTableProps {
-  processes: Process[]
-  onSort?: (key: keyof Process, direction: 'asc' | 'desc') => void
+  processes: ProcessInfo[]
+  onSort?: (key: keyof ProcessInfo, direction: 'asc' | 'desc') => void
   onKill?: (pid: number) => void
   readOnly?: boolean
   className?: string
 }
+
+const SORTABLE_KEYS: (keyof ProcessInfo)[] = ['pid', 'name', 'username', 'cpuPercent', 'memoryPercent', 'status', 'createTime']
 
 const STATUS_CONFIG = {
   running: { label: 'Running', color: 'text-aegis-success', bg: 'bg-aegis-success/10' },
@@ -32,13 +21,11 @@ const STATUS_CONFIG = {
   stopped: { label: 'Stopped', color: 'text-aegis-warning', bg: 'bg-aegis-warning/10' },
   zombie: { label: 'Zombie', color: 'text-aegis-danger', bg: 'bg-aegis-danger/10' },
   idle: { label: 'Idle', color: 'text-aegis-text-muted', bg: 'bg-aegis-bg-tertiary' },
-}
-
-const SORTABLE_KEYS: (keyof Process)[] = ['pid', 'name', 'user', 'cpu', 'memory', 'status', 'startTime']
+} as const
 
 export function ProcessTable({ processes, onSort, onKill, readOnly = true, className }: ProcessTableProps) {
   const [search, setSearch] = useState('')
-  const [sortKey, setSortKey] = useState<keyof Process>('cpu')
+  const [sortKey, setSortKey] = useState<keyof ProcessInfo>('cpuPercent')
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc')
   const [cpuFilter, setCpuFilter] = useState<number | ''>('')
   const [memFilter, setMemFilter] = useState<number | ''>('')
@@ -51,23 +38,23 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
       const lowerSearch = search.toLowerCase()
       result = result.filter(p =>
         p.name.toLowerCase().includes(lowerSearch) ||
-        p.command.toLowerCase().includes(lowerSearch) ||
-        p.user.toLowerCase().includes(lowerSearch) ||
+        p.cmdline.toLowerCase().includes(lowerSearch) ||
+        p.username.toLowerCase().includes(lowerSearch) ||
         String(p.pid).includes(lowerSearch)
       )
     }
 
     if (cpuFilter !== '') {
-      result = result.filter(p => p.cpu >= cpuFilter)
+      result = result.filter(p => p.cpuPercent >= cpuFilter)
     }
 
     if (memFilter !== '') {
-      result = result.filter(p => p.memory >= memFilter)
+      result = result.filter(p => p.memoryPercent >= memFilter)
     }
 
     result.sort((a, b) => {
-      const aVal = a[sortKey]
-      const bVal = b[sortKey]
+      const aVal = a[sortKey] as number | string
+      const bVal = b[sortKey] as number | string
       if (aVal < bVal) return sortDirection === 'asc' ? -1 : 1
       if (aVal > bVal) return sortDirection === 'asc' ? 1 : -1
       return 0
@@ -76,7 +63,7 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
     return result
   }, [processes, search, sortKey, sortDirection, cpuFilter, memFilter])
 
-  const handleSort = (key: keyof Process) => {
+  const handleSort = (key: keyof ProcessInfo) => {
     if (!SORTABLE_KEYS.includes(key)) return
     if (sortKey === key) {
       setSortDirection(prev => prev === 'asc' ? 'desc' : 'asc')
@@ -85,13 +72,6 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
       setSortDirection('desc')
     }
     onSort?.(key, sortKey === key ? (sortDirection === 'asc' ? 'desc' : 'asc') : 'desc')
-  }
-
-  const formatBytes = (bytes: number) => {
-    if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`
-    if (bytes >= 1e6) return `${(bytes / 1e6).toFixed(1)} MB`
-    if (bytes >= 1e3) return `${(bytes / 1e3).toFixed(1)} KB`
-    return `${bytes} B`
   }
 
   return (
@@ -129,7 +109,7 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
           <div className="flex flex-wrap items-center gap-4">
             <div className="flex items-center gap-2">
               <Cpu className="h-4 w-4 text-aegis-text-muted" />
-              <label className="text-caption text-aegis-text-muted">CPU ></label>
+              <label className="text-caption text-aegis-text-muted">CPU {'>'}</label>
               <input
                 type="number"
                 min="0"
@@ -143,7 +123,7 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
             </div>
             <div className="flex items-center gap-2">
               <MemoryStick className="h-4 w-4 text-aegis-text-muted" />
-              <label className="text-caption text-aegis-text-muted">MEM ></label>
+              <label className="text-caption text-aegis-text-muted">MEM {'>'}</label>
               <input
                 type="number"
                 min="0"
@@ -175,18 +155,18 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
               {[
                 { key: 'pid', label: 'PID', width: 'w-16' },
                 { key: 'name', label: 'Name', width: 'w-40' },
-                { key: 'user', label: 'User', width: 'w-24' },
-                { key: 'cpu', label: 'CPU %', width: 'w-20' },
-                { key: 'memory', label: 'MEM %', width: 'w-20' },
+                { key: 'username', label: 'User', width: 'w-24' },
+                { key: 'cpuPercent', label: 'CPU %', width: 'w-20' },
+                { key: 'memoryPercent', label: 'MEM %', width: 'w-20' },
                 { key: 'status', label: 'Status', width: 'w-28' },
-                { key: 'startTime', label: 'Started', width: 'w-32' },
-                { key: 'command', label: 'Command', width: 'min-w-[300px]' },
+                { key: 'createTime', label: 'Started', width: 'w-32' },
+                { key: 'cmdline', label: 'Command', width: 'min-w-[300px]' },
               ].map((col) => (
                 <th
                   key={col.key}
                   className={cn('whitespace-nowrap', col.width)}
-                  onClick={() => handleSort(col.key as keyof Process)}
-                  style={{ cursor: SORTABLE_KEYS.includes(col.key as keyof Process) ? 'pointer' : 'default' }}
+                  onClick={() => handleSort(col.key as keyof ProcessInfo)}
+                  style={{ cursor: SORTABLE_KEYS.includes(col.key as keyof ProcessInfo) ? 'pointer' : 'default' }}
                 >
                   <div className="flex items-center gap-1">
                     <span>{col.label}</span>
@@ -208,17 +188,17 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
               </tr>
             ) : (
               filteredProcesses.map((process) => {
-                const statusConfig = STATUS_CONFIG[process.status]
+                const statusConfig = STATUS_CONFIG[process.status as keyof typeof STATUS_CONFIG]
                 return (
                   <tr key={process.pid} className="hover:bg-aegis-bg-elevated/50">
                     <td className="font-mono text-aegis-text-secondary">{process.pid}</td>
                     <td className="font-medium text-aegis-text-primary truncate max-w-[200px]">{process.name}</td>
-                    <td className="text-aegis-text-secondary font-mono text-body-sm">{process.user}</td>
-                    <td className={cn('font-mono font-medium', process.cpu > 50 ? 'text-aegis-danger' : process.cpu > 20 ? 'text-aegis-warning' : 'text-aegis-text-primary')}>
-                      {process.cpu.toFixed(1)}%
+                    <td className="text-aegis-text-secondary font-mono text-body-sm">{process.username}</td>
+                    <td className={cn('font-mono font-medium', process.cpuPercent > 50 ? 'text-aegis-danger' : process.cpuPercent > 20 ? 'text-aegis-warning' : 'text-aegis-text-primary')}>
+                      {process.cpuPercent.toFixed(1)}%
                     </td>
-                    <td className={cn('font-mono font-medium', process.memory > 50 ? 'text-aegis-danger' : process.memory > 20 ? 'text-aegis-warning' : 'text-aegis-text-primary')}>
-                      {process.memory.toFixed(1)}%
+                    <td className={cn('font-mono font-medium', process.memoryPercent > 50 ? 'text-aegis-danger' : process.memoryPercent > 20 ? 'text-aegis-warning' : 'text-aegis-text-primary')}>
+                      {process.memoryPercent.toFixed(1)}%
                     </td>
                     <td>
                       <span className={cn('badge', statusConfig.bg.replace('bg-', 'badge-').replace('/10', ''), statusConfig.color)}>
@@ -226,9 +206,9 @@ export function ProcessTable({ processes, onSort, onKill, readOnly = true, class
                       </span>
                     </td>
                     <td className="text-body-sm text-aegis-text-muted font-mono">
-                      {formatDistanceToNow(new Date(process.startTime), { addSuffix: true })}
+                      {formatDistanceToNow(new Date(process.createTime), { addSuffix: true })}
                     </td>
-                    <td className="text-body-sm text-aegis-text-muted font-mono truncate max-w-[300px]">{process.command}</td>
+                    <td className="text-body-sm text-aegis-text-muted font-mono truncate max-w-[300px]">{process.cmdline}</td>
                     {!readOnly && (
                       <td className="text-right">
                         <button

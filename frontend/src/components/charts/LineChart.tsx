@@ -9,12 +9,7 @@ import {
   Area,
 } from 'recharts'
 import { cn } from '@/utils/cn'
-
-interface DataPoint {
-  time: string
-  value: number
-  [key: string]: string | number
-}
+import type { DataPoint } from '@/types/system'
 
 interface LineChartProps {
   data: DataPoint[]
@@ -27,10 +22,11 @@ interface LineChartProps {
   showYAxis?: boolean
   showTooltip?: boolean
   strokeWidth?: number
+  dot?: boolean
   dotRadius?: number
   animate?: boolean
   className?: string
-  yDomain?: [number, number]
+  yDomain?: [number | 'auto', number | 'auto']
 }
 
 const COLORS = {
@@ -148,7 +144,7 @@ export function LineChart({
               fill={`url(#${gradientId})`}
               isAnimationActive={animate}
               animationDuration={800}
-              animationEasing="easeOut"
+              animationEasing="ease-out"
             />
           )}
 
@@ -157,12 +153,11 @@ export function LineChart({
             dataKey={dataKey}
             stroke={strokeColor}
             strokeWidth={strokeWidth}
-            dot={dotRadius > 0}
-            dotRadius={dotRadius}
-            activeDot={{ r: dotRadius + 2, strokeWidth: 2, stroke: strokeColor }}
+            dot={dotRadius > 0 ? { r: dotRadius, strokeWidth: 2 } : false}
+            activeDot={{ r: (dotRadius || 4) + 2, strokeWidth: 2, stroke: strokeColor }}
             isAnimationActive={animate}
             animationDuration={800}
-            animationEasing="easeOut"
+            animationEasing="ease-out"
           />
         </RechartsLineChart>
       </ResponsiveContainer>
@@ -184,7 +179,7 @@ interface MultiLineChartProps {
   showYAxis?: boolean
   showTooltip?: boolean
   className?: string
-  yDomain?: [number, number]
+  yDomain?: [number | 'auto', number | 'auto']
 }
 
 export function MultiLineChart({
@@ -220,7 +215,7 @@ export function MultiLineChart({
               vertical={false}
               horizontal={true}
             />
-          ))
+          )}
 
           <XAxis
             dataKey="time"
@@ -268,7 +263,7 @@ export function MultiLineChart({
               dot={false}
               isAnimationActive={true}
               animationDuration={800}
-              animationEasing="easeOut"
+              animationEasing="ease-out"
               name={line.name}
             />
           ))}

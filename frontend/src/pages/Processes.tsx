@@ -16,14 +16,14 @@ export default function Processes() {
     if (search) {
       const lower = search.toLowerCase()
       if (!p.name.toLowerCase().includes(lower) &&
-          !p.command.toLowerCase().includes(lower) &&
-          !p.user.toLowerCase().includes(lower) &&
+          !p.cmdline.toLowerCase().includes(lower) &&
+          !p.username.toLowerCase().includes(lower) &&
           !String(p.pid).includes(lower)) {
         return false
       }
     }
-    if (cpuFilter !== '' && p.cpu < cpuFilter) return false
-    if (memFilter !== '' && p.memory < memFilter) return false
+    if (cpuFilter !== '' && p.cpuPercent < cpuFilter) return false
+    if (memFilter !== '' && p.memoryPercent < memFilter) return false
     return true
   })
 
@@ -106,26 +106,26 @@ export default function Processes() {
             <p className="metric-label mt-1">Sleeping</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-aegis-bg-tertiary/50">
-            <p className="metric-value text-display-sm font-bold text-aegis-warning">{processes.reduce((sum, p) => sum + p.cpu, 0).toFixed(1)}%</p>
+            <p className="metric-value text-display-sm font-bold text-aegis-warning">{processes.reduce((sum, p) => sum + p.cpuPercent, 0).toFixed(1)}%</p>
             <p className="metric-label mt-1">Total CPU</p>
           </div>
         </div>
 
         <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-4">
           <div className="text-center p-4 rounded-lg bg-aegis-bg-tertiary/50">
-            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.reduce((sum, p) => sum + p.memory, 0).toFixed(1)}%</p>
+            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.reduce((sum, p) => sum + p.memoryPercent, 0).toFixed(1)}%</p>
             <p className="metric-label mt-1">Total Memory</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-aegis-bg-tertiary/50">
-            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.filter(p => p.cpu > 10).length}</p>
-            <p className="metric-label mt-1">High CPU (>10%)</p>
+            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.filter(p => p.cpuPercent > 10).length}</p>
+            <p className="metric-label mt-1">High CPU {'>'}10%</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-aegis-bg-tertiary/50">
-            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.filter(p => p.memory > 10).length}</p>
-            <p className="metric-label mt-1">High Mem (>10%)</p>
+            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.filter(p => p.memoryPercent > 10).length}</p>
+            <p className="metric-label mt-1">High Mem {'>'}10%</p>
           </div>
           <div className="text-center p-4 rounded-lg bg-aegis-bg-tertiary/50">
-            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.reduce((sum, p) => sum + (p.threads || 0), 0)}</p>
+            <p className="metric-value text-display-sm font-bold text-aegis-text-primary">{processes.reduce((sum, p) => sum + (p.numThreads || 0), 0)}</p>
             <p className="metric-label mt-1">Total Threads</p>
           </div>
         </div>

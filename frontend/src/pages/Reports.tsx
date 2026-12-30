@@ -34,10 +34,14 @@ export default function Reports() {
   const [loading, setLoading] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [showGenerator, setShowGenerator] = useState(false)
-  const [formData, setFormData] = useState({
-    timeRange: '24h' as typeof TIME_RANGES[number]['value'],
-    sections: ['overview', 'cpu', 'memory', 'disk', 'network', 'security'] as string[],
-    format: 'pdf' as 'pdf' | 'json' | 'csv',
+  const [formData, setFormData] = useState<{
+    timeRange: typeof TIME_RANGES[number]['value']
+    sections: string[]
+    format: 'pdf' | 'json' | 'csv'
+  }>({
+    timeRange: '24h',
+    sections: ['overview', 'cpu', 'memory', 'disk', 'network', 'security'],
+    format: 'pdf',
   })
 
   const fetchReports = async () => {
@@ -145,7 +149,7 @@ export default function Reports() {
               <label className="block text-body-sm font-medium text-aegis-text-secondary mb-2">Time Range</label>
               <select
                 value={formData.timeRange}
-                onChange={e => setFormData(prev => ({ ...prev, timeRange: e.target.value }))}
+                onChange={e => setFormData(prev => ({ ...prev, timeRange: e.target.value as typeof TIME_RANGES[number]['value'] }))}
                 className="select w-full"
               >
                 {TIME_RANGES.map(range => (
@@ -158,7 +162,7 @@ export default function Reports() {
               <label className="block text-body-sm font-medium text-aegis-text-secondary mb-2">Format</label>
               <select
                 value={formData.format}
-                onChange={e => setFormData(prev => ({ ...prev, format: e.target.value as any }))}
+                onChange={e => setFormData(prev => ({ ...prev, format: e.target.value as 'pdf' | 'json' | 'csv' }))}
                 className="select w-full"
               >
                 <option value="pdf">PDF Document</option>
