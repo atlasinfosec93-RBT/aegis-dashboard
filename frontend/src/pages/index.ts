@@ -1,0 +1,8 @@
+export { default as Overview } from './Overview'
+export { default as SystemMonitor } from './SystemMonitor'
+export { default as Network } from './Network'
+export { default as Security } from './Security'
+export { default as Processes } from './Processes'
+export { default as Reports } from './Reports'
+export { default as Analytics } from './Analytics'
+export { default as Settings } from './Settings'
