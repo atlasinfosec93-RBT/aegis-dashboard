@@ -5,6 +5,11 @@ import type { SystemOverview, CpuHistoryPoint, MemoryHistoryPoint, NetworkHistor
 const REFRESH_INTERVAL = 5000
 const HISTORY_REFRESH_INTERVAL = 30000
 
+// Detect if running on static hosting (GitHub Pages, etc.) where WebSocket/backend is not available
+const isStaticHosting = typeof window !== 'undefined' && 
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') === false &&
+  !import.meta.env.VITE_API_URL
+
 export function useSystemMetrics() {
   const [overview, setOverview] = useState<SystemOverview | null>(null)
   const [cpuHistory, setCpuHistory] = useState<CpuHistoryPoint[]>([])
@@ -43,11 +48,6 @@ export function useSystemMetrics() {
     }
   }, [])
 
-  const setupWebSocket = useCallback(() => {
-    const cleanup = systemApi.getOverview().then(() => {})
-    return cleanup
-  }, [])
-
   useEffect(() => {
     const loadInitialData = async () => {
       setLoading(true)
@@ -63,28 +63,34 @@ export function useSystemMetrics() {
     intervalRef.current = setInterval(fetchOverview, REFRESH_INTERVAL)
     historyIntervalRef.current = setInterval(fetchHistory, HISTORY_REFRESH_INTERVAL)
 
-    const wsUrl = (import.meta.env.VITE_WS_URL || 'ws://localhost:8000').replace('http', 'ws')
-    try {
-      const ws = new WebSocket(`${wsUrl}/ws/metrics`)
-      ws.onopen = () => setConnected(true)
-      ws.onclose = () => setConnected(false)
-      ws.onmessage = (event) => {
-        try {
-          const message = JSON.parse(event.data)
-          if (message.type === 'system:metrics' && message.payload) {
-            setOverview(prev => prev ? { ...prev, ...message.payload } : message.payload)
+    // Only attempt WebSocket connection if not on static hosting and WS URL is configured
+    if (!isStaticHosting && import.meta.env.VITE_WS_URL) {
+      const wsUrl = import.meta.env.VITE_WS_URL.replace('http', 'ws')
+      try {
+        const ws = new WebSocket(`${wsUrl}/ws/metrics`)
+        ws.onopen = () => setConnected(true)
+        ws.onclose = () => setConnected(false)
+        ws.onmessage = (event) => {
+          try {
+            const message = JSON.parse(event.data)
+            if (message.type === 'system:metrics' && message.payload) {
+              setOverview(prev => prev ? { ...prev, ...message.payload } : message.payload)
+            }
+          } catch (e) {
+            console.error('WS parse error:', e)
           }
-        } catch (e) {
-          console.error('WS parse error:', e)
         }
-      }
-      ws.onerror = () => setConnected(false)
+        ws.onerror = () => setConnected(false)
 
-      return () => {
-        ws.close()
+        return () => {
+          ws.close()
+        }
+      } catch (e) {
+        console.warn('WebSocket not available, using polling only')
+        setConnected(false)
       }
-    } catch (e) {
-      console.warn('WebSocket not available, using polling only')
+    } else {
+      setConnected(false)
     }
 
     return () => {
