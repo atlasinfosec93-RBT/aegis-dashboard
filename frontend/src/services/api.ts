@@ -2,6 +2,7 @@ import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'ax
 import type { ApiError } from '@/types/api'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api'
+const IS_STATIC_HOSTING = import.meta.env.VITE_STATIC_HOSTING === 'true'
 
 class ApiClient {
   private client: AxiosInstance
@@ -38,7 +39,10 @@ class ApiClient {
 
     this.wsUrl = (import.meta.env.VITE_WS_URL || 'ws://localhost:8000').replace('http', 'ws')
 
-    this.setupInterceptors()
+    // In static hosting mode (GitHub Pages), don't attempt WebSocket connections
+    if (!IS_STATIC_HOSTING) {
+      this.setupInterceptors()
+    }
   }
 
   private setupInterceptors() {
@@ -105,6 +109,11 @@ class ApiClient {
   }
 
   connectWebSocket() {
+    if (IS_STATIC_HOSTING) {
+      console.log('Static hosting mode: WebSocket connection skipped')
+      return
+    }
+
     if (this.ws?.readyState === WebSocket.OPEN) return
 
     try {

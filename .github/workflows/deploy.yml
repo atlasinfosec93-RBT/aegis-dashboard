@@ -34,8 +34,9 @@ jobs:
       - name: Build
         run: cd frontend && npm run build
         env:
-          VITE_API_URL: https://atlasinfosec93-rbt.github.io/aegis-dashboard/api
-          VITE_WS_URL: wss://atlasinfosec93-rbt.github.io/aegis-dashboard/ws
+          VITE_API_URL: ''
+          VITE_WS_URL: ''
+          VITE_STATIC_HOSTING: 'true'
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
