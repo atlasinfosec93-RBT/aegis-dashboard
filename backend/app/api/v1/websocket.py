@@ -1,58 +1,25 @@
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query, Depends
-from typing import Dict, Set
 import asyncio
 import json
 from datetime import datetime
+from typing import Any
 
-from app.services.system_monitor import system_monitor
-from app.services.security_monitor import security_monitor
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+
 from app.core.security import verify_ws_token
 
 router = APIRouter(prefix="/ws", tags=["websocket"])
 
-active_connections: Dict[str, Set[WebSocket]] = {
+active_connections: dict[str, set[WebSocket]] = {
     "metrics": set(),
     "alerts": set(),
 }
-
-
-async def broadcast_metrics():
-    while True:
-        await asyncio.sleep(2)
-        if not active_connections["metrics"]:
-            continue
-
-        data = {
-            "type": "system:metrics",
-            "payload": {
-                "cpu": system_monitor.get_cpu_info().usage,
-                "memory": system_monitor.get_memory_info().usage_percent,
-                "disk": system_monitor.get_disk_info()[0].usage_percent if system_monitor.get_disk_info() else 0,
-                "network": {
-                    "upload": system_monitor.get_network_info().bytes_sent,
-                    "download": system_monitor.get_network_info().bytes_recv,
-                },
-            },
-            "timestamp": datetime.now().isoformat() + "Z",
-        }
-
-        message = json.dumps(data)
-        disconnected = set()
-        for ws in active_connections["metrics"]:
-            try:
-                await ws.send_text(message)
-            except Exception:
-                disconnected.add(ws)
-
-        for ws in disconnected:
-            active_connections["metrics"].discard(ws)
 
 
 @router.websocket("/metrics")
 async def websocket_metrics(
     websocket: WebSocket,
     token: str = Query(None)
-):
+) -> None:
     if not verify_ws_token(token):
         await websocket.close(code=4001, reason="Invalid token")
         return
@@ -62,7 +29,15 @@ async def websocket_metrics(
 
     try:
         while True:
-            await websocket.receive_text()
+            # Use receive_text with timeout for heartbeat
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
+            except TimeoutError:
+                # Send ping to check connection health
+                try:
+                    await websocket.send_text(json.dumps({"type": "ping"}))
+                except Exception:
+                    break
     except WebSocketDisconnect:
         pass
     finally:
@@ -73,7 +48,7 @@ async def websocket_metrics(
 async def websocket_alerts(
     websocket: WebSocket,
     token: str = Query(None)
-):
+) -> None:
     if not verify_ws_token(token):
         await websocket.close(code=4001, reason="Invalid token")
         return
@@ -83,18 +58,24 @@ async def websocket_alerts(
 
     try:
         while True:
-            await websocket.receive_text()
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=30.0)
+            except TimeoutError:
+                try:
+                    await websocket.send_text(json.dumps({"type": "ping"}))
+                except Exception:
+                    break
     except WebSocketDisconnect:
         pass
     finally:
         active_connections["alerts"].discard(websocket)
 
 
-async def broadcast_alert(alert: dict):
+async def broadcast_alert(alert: dict[str, Any]) -> None:
     if not active_connections["alerts"]:
         return
 
-    data = {
+    data: dict[str, Any] = {
         "type": "security:alert",
         "payload": {"alert": alert},
         "timestamp": datetime.now().isoformat() + "Z",
@@ -112,5 +93,5 @@ async def broadcast_alert(alert: dict):
         active_connections["alerts"].discard(ws)
 
 
-def get_active_connections_count() -> Dict[str, int]:
+def get_active_connections_count() -> dict[str, int]:
     return {k: len(v) for k, v in active_connections.items()}

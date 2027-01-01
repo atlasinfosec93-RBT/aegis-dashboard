@@ -27,6 +27,7 @@ interface LineChartProps {
   animate?: boolean
   className?: string
   yDomain?: [number | 'auto', number | 'auto']
+  'aria-label'?: string
 }
 
 const COLORS = {
@@ -60,13 +61,14 @@ export function LineChart({
   animate = true,
   className,
   yDomain = [0, 'auto'],
+  'aria-label': ariaLabel,
 }: LineChartProps) {
   const strokeColor = COLORS[color]
   const gradientId = GRADIENT_IDS[color]
 
   if (!data.length) {
     return (
-      <div className={cn('h-full w-full flex items-center justify-center', className)} style={{ height }}>
+      <div className={cn('h-full w-full flex items-center justify-center', className)} style={{ height }} role="img" aria-label={ariaLabel || `${dataKey} chart`}>
         <div className="text-center text-aegis-text-muted">
           No data available
         </div>
@@ -75,7 +77,7 @@ export function LineChart({
   }
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
+    <div className={cn('w-full', className)} style={{ height }} role="img" aria-label={ariaLabel || `${dataKey} chart`}>
       <ResponsiveContainer width="100%" height="100%">
         <RechartsLineChart
           data={data}
@@ -253,7 +255,7 @@ export function MultiLineChart({
             />
           )}
 
-          {lines.map((line, index) => (
+          {lines.map((line) => (
             <Line
               key={line.dataKey}
               type="monotone"

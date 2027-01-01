@@ -1,14 +1,14 @@
-from fastapi import Depends, HTTPException, Header, WebSocket, Query
-from typing import Optional
 import hashlib
 import hmac
-import time
+from typing import Any
+
+from fastapi import Depends, Header, Query
 
 from app.core.config import settings
 from app.core.exceptions import AuthenticationError, AuthorizationError
 
 
-def verify_api_key(api_key: Optional[str] = Header(None, alias="X-API-Key")) -> bool:
+def verify_api_key(api_key: str | None = Header(None, alias="X-API-Key")) -> bool:
     if not settings.API_KEY:
         return True
     if not api_key:
@@ -18,7 +18,7 @@ def verify_api_key(api_key: Optional[str] = Header(None, alias="X-API-Key")) -> 
     return True
 
 
-def verify_ws_token(token: Optional[str] = Query(None)) -> bool:
+def verify_ws_token(token: str | None = Query(None)) -> bool:
     if not settings.WS_AUTH_REQUIRED:
         return True
     if not settings.API_KEY:
@@ -30,11 +30,14 @@ def verify_ws_token(token: Optional[str] = Query(None)) -> bool:
     return True
 
 
-async def get_current_user(api_key_valid: bool = Depends(verify_api_key)) -> dict:
+async def get_current_user(api_key_valid: bool = Depends(verify_api_key)) -> dict[str, Any]:
     return {"authenticated": True, "api_key_valid": api_key_valid}
 
 
-def require_admin(user: dict = Depends(get_current_user)) -> dict:
+async def require_admin(user: dict[str, Any] | None = None) -> dict[str, Any]:
+    if user is None:
+        from app.core.security import get_current_user
+        user = await get_current_user()
     if not user.get("is_admin", False):
         raise AuthorizationError("Admin access required")
     return user

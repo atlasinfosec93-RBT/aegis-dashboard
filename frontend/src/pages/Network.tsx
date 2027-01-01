@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
-import { Wifi, WifiOff, ArrowUp, ArrowDown, Shield, Search, Filter, RefreshCw, ExternalLink } from 'lucide-react'
+import { Wifi, WifiOff, ArrowUp, ArrowDown, Search, RefreshCw, Shield } from 'lucide-react'
 import { Card } from '@/components/ui'
-import { BarChart, LineChart } from '@/components/charts'
 import { MetricCard } from '@/components/dashboard'
+import { LineChart } from '@/components/charts'
 import { useSystemMetrics } from '@/hooks'
 import { cn } from '@/utils/cn'
 
@@ -14,25 +14,6 @@ const TIME_RANGES = [
 ] as const
 
 type TimeRange = typeof TIME_RANGES[number]['value']
-
-interface NetworkInterface {
-  name: string
-  addresses: Array<{ family: string; address: string; netmask?: string }>
-  stats: { bytesSent: number; bytesRecv: number; packetsSent: number; packetsRecv: number; errin: number; errout: number; dropin: number; dropout: number }
-  isUp: boolean
-  speed: number
-  mtu: number
-}
-
-interface NetworkConnection {
-  fd: number
-  family: number
-  type: number
-  laddr: string
-  raddr: string
-  status: string
-  pid: number
-}
 
 function formatBytes(bytes: number): string {
   if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(2)} GB`

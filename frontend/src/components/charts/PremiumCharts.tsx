@@ -516,7 +516,7 @@ export function PremiumBarChart({
               />
             )}
 
-            {bars.map((bar, _index) => (
+            {bars.map((bar) => (
               <Bar
                 key={bar.dataKey}
                 dataKey={bar.dataKey}

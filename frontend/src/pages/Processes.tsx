@@ -1,31 +1,12 @@
-import { useState } from 'react'
-import { Search, Filter, ChevronUp, ChevronDown, RefreshCw, Cpu, MemoryStick, Activity, X } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { ProcessTable } from '@/components/dashboard'
 import { useProcesses } from '@/hooks'
-import { cn } from '@/utils/cn'
 
 export default function Processes() {
   const { processes, loading, error, refresh, killProcess } = useProcesses()
-  const [search, setSearch] = useState('')
-  const [showFilters, setShowFilters] = useState(false)
-  const [cpuFilter, setCpuFilter] = useState<number | ''>('')
-  const [memFilter, setMemFilter] = useState<number | ''>('')
 
-  const filteredProcesses = processes.filter(p => {
-    if (search) {
-      const lower = search.toLowerCase()
-      if (!p.name.toLowerCase().includes(lower) &&
-          !p.cmdline.toLowerCase().includes(lower) &&
-          !p.username.toLowerCase().includes(lower) &&
-          !String(p.pid).includes(lower)) {
-        return false
-      }
-    }
-    if (cpuFilter !== '' && p.cpuPercent < cpuFilter) return false
-    if (memFilter !== '' && p.memoryPercent < memFilter) return false
-    return true
-  })
+  const filteredProcesses = processes
 
   if (loading) {
     return (

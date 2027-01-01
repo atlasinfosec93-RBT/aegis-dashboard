@@ -37,11 +37,13 @@ export function Sidebar() {
         'transition-all duration-300 ease-smooth',
         collapsed ? 'w-20' : 'w-72'
       )}
+      id="sidebar"
+      role="navigation"
       aria-label="Main navigation"
     >
       <div className="flex h-full flex-col">
         <div className={cn('flex items-center gap-3 px-4 py-5 border-b border-aegis-border transition-all duration-300', collapsed && 'justify-center px-3')}>
-          <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-aegis-accent to-aegis-accent-dim">
+          <div className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-aegis-accent to-aegis-accent-dim" aria-hidden="true">
             <ShieldCheck className="h-6 w-6 text-aegis-bg-primary" aria-hidden="true" />
             <span className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full bg-aegis-success border-2 border-aegis-bg-secondary" aria-hidden="true" />
           </div>
@@ -72,6 +74,7 @@ export function Sidebar() {
                 )}
                 title={collapsed ? item.name : undefined}
                 aria-current={isActive ? 'page' : undefined}
+                aria-label={collapsed ? item.name : undefined}
               >
                 {({ isActive: active }) => (
                   <>
@@ -93,6 +96,7 @@ export function Sidebar() {
             )}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
+            aria-controls="sidebar"
           >
             {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
           </button>

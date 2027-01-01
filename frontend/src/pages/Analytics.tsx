@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
-import { BarChart2, LineChart, PieChart, Zap, Search, Filter, RefreshCw, Download } from 'lucide-react'
-import { Card } from '@/components/ui'
+import { RefreshCw, Download } from 'lucide-react'
 import { 
   PremiumLineChart, 
   PremiumAreaChart, 
@@ -14,7 +13,6 @@ import {
   AnomalyDetector, 
   Forecast 
 } from '@/components/charts/DeepAnalysis'
-import { cn } from '@/utils/cn'
 
 const generateMockData = (points: number, baseValue: number, variance: number, trend: number = 0) => {
   const data = []

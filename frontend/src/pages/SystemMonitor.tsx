@@ -1,11 +1,10 @@
 import { useState, useMemo } from 'react'
 import { cn } from '@/utils/cn'
-import { Cpu, MemoryStick, HardDrive, Battery, TrendingUp, TrendingDown, RefreshCw } from 'lucide-react'
+import { Cpu, MemoryStick, HardDrive, Battery, RefreshCw } from 'lucide-react'
 import { Card } from '@/components/ui'
-import { LineChart, MultiLineChart, BarChart } from '@/components/charts'
+import { MultiLineChart, BarChart } from '@/components/charts'
 import { MetricCard, SystemVitals } from '@/components/dashboard'
 import { useSystemMetrics } from '@/hooks'
-import { formatDistanceToNow } from 'date-fns'
 
 const TIME_RANGES = [
   { value: '1h', label: '1 Hour', points: 60 },

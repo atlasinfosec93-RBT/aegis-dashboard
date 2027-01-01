@@ -1,53 +1,47 @@
-from fastapi import APIRouter, Query, Depends, HTTPException
-from typing import List, Optional
-from pydantic import BaseModel
+from typing import Any
 
-from app.services.system_monitor import system_monitor
+from fastapi import APIRouter, Depends, HTTPException, Query
+
 from app.core.security import verify_api_key
+from app.services.system_monitor import system_monitor
 
 router = APIRouter(prefix="/system", tags=["system"])
 
 
-class SystemOverviewResponse(BaseModel):
-    success: bool
-    data: dict
-    timestamp: str
-
-
-@router.get("/overview", response_model=SystemOverviewResponse)
-async def get_system_overview(api_key: bool = Depends(verify_api_key)):
+@router.get("/overview")
+async def get_system_overview(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     data = system_monitor.get_overview()
-    return {"success": True, "data": data, "timestamp": data["timestamp"]}
+    return {"success": True, "data": data.model_dump(), "timestamp": data.timestamp}
 
 
 @router.get("/cpu")
-async def get_cpu_info(api_key: bool = Depends(verify_api_key)):
+async def get_cpu_info(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     cpu = system_monitor.get_cpu_info()
-    return {"success": True, "data": cpu.__dict__}
+    return {"success": True, "data": cpu.model_dump()}
 
 
 @router.get("/memory")
-async def get_memory_info(api_key: bool = Depends(verify_api_key)):
+async def get_memory_info(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     mem = system_monitor.get_memory_info()
-    return {"success": True, "data": mem.__dict__}
+    return {"success": True, "data": mem.model_dump()}
 
 
 @router.get("/disk")
-async def get_disk_info(api_key: bool = Depends(verify_api_key)):
+async def get_disk_info(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     disks = system_monitor.get_disk_info()
-    return {"success": True, "data": [d.__dict__ for d in disks]}
+    return {"success": True, "data": [d.model_dump() for d in disks]}
 
 
 @router.get("/network")
-async def get_network_info(api_key: bool = Depends(verify_api_key)):
+async def get_network_info(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     net = system_monitor.get_network_info()
-    return {"success": True, "data": net.__dict__}
+    return {"success": True, "data": net.model_dump()}
 
 
 @router.get("/battery")
-async def get_battery_info(api_key: bool = Depends(verify_api_key)):
+async def get_battery_info(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     battery = system_monitor.get_battery_info()
-    return {"success": True, "data": battery.__dict__ if battery else None}
+    return {"success": True, "data": battery.model_dump() if battery else None}
 
 
 @router.get("/processes")
@@ -56,18 +50,18 @@ async def get_processes(
     sort_by: str = Query("cpu_percent", pattern="^(cpu_percent|memory_percent|pid|name)$"),
     order: str = Query("desc", pattern="^(asc|desc)$"),
     api_key: bool = Depends(verify_api_key)
-):
+) -> dict[str, Any]:
     processes = system_monitor.get_processes()
     reverse = order == "desc"
     processes.sort(key=lambda p: getattr(p, sort_by), reverse=reverse)
-    return {"success": True, "data": [p.__dict__ for p in processes[:limit]]}
+    return {"success": True, "data": [p.model_dump() for p in processes[:limit]]}
 
 
 @router.get("/cpu/history")
 async def get_cpu_history(
     range: str = Query("1h", pattern="^(1h|6h|24h|7d)$"),
     api_key: bool = Depends(verify_api_key)
-):
+) -> dict[str, Any]:
     points_map = {"1h": 60, "6h": 72, "24h": 144, "7d": 168}
     points = points_map.get(range, 60)
     history = system_monitor.get_cpu_history(points)
@@ -78,7 +72,7 @@ async def get_cpu_history(
 async def get_memory_history(
     range: str = Query("1h", pattern="^(1h|6h|24h|7d)$"),
     api_key: bool = Depends(verify_api_key)
-):
+) -> dict[str, Any]:
     points_map = {"1h": 60, "6h": 72, "24h": 144, "7d": 168}
     points = points_map.get(range, 60)
     history = system_monitor.get_memory_history(points)
@@ -89,7 +83,7 @@ async def get_memory_history(
 async def get_network_history(
     range: str = Query("1h", pattern="^(1h|6h|24h|7d)$"),
     api_key: bool = Depends(verify_api_key)
-):
+) -> dict[str, Any]:
     points_map = {"1h": 60, "6h": 72, "24h": 144, "7d": 168}
     points = points_map.get(range, 60)
     history = system_monitor.get_network_history(points)
@@ -97,7 +91,7 @@ async def get_network_history(
 
 
 @router.post("/processes/{pid}/kill")
-async def kill_process(pid: int, api_key: bool = Depends(verify_api_key)):
+async def kill_process(pid: int, api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     if pid == 1:
         raise HTTPException(status_code=400, detail="Cannot kill init process")
     try:
@@ -107,8 +101,8 @@ async def kill_process(pid: int, api_key: bool = Depends(verify_api_key)):
         proc.wait(timeout=5)
         return {"success": True, "message": f"Process {pid} terminated"}
     except psutil.NoSuchProcess:
-        raise HTTPException(status_code=404, detail="Process not found")
+        raise HTTPException(status_code=404, detail="Process not found") from None
     except psutil.AccessDenied:
-        raise HTTPException(status_code=403, detail="Permission denied")
+        raise HTTPException(status_code=403, detail="Permission denied") from None
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=str(e)) from None

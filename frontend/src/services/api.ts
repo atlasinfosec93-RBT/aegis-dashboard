@@ -10,8 +10,22 @@ class ApiClient {
   private wsMaxReconnectAttempts = 5
   private wsReconnectDelay = 2000
   private wsUrl: string
-  private messageHandlers: Map<string, Set<(data: any) => void>> = new Map()
-  private connectionListeners: Set<(connected: boolean) => void> = new Set()
+  private messageHandlers: Map<string, Set<(_data: unknown) => void>> = new Map()
+
+  // Type-safe handler wrapper
+  private addHandler<T>(type: string, handler: (_data: T) => void) {
+    const safeHandler = handler as (_data: unknown) => void
+    if (!this.messageHandlers.has(type)) {
+      this.messageHandlers.set(type, new Set())
+    }
+    this.messageHandlers.get(type)!.add(safeHandler)
+    return () => this.messageHandlers.get(type)?.delete(safeHandler)
+  }
+
+  private removeHandler<T>(type: string, handler: (_data: T) => void) {
+    this.messageHandlers.get(type)?.delete(handler as (_data: unknown) => void)
+  }
+  private connectionListeners: Set<(_connected: boolean) => void> = new Set()
 
   constructor() {
     this.client = axios.create({
@@ -58,18 +72,18 @@ class ApiClient {
     return err
   }
 
-  async get<T>(url: string, params?: Record<string, unknown>) {
-    const response = await this.client.get<T>(url, { params })
+  async get<T>(url: string, _params?: Record<string, unknown>) {
+    const response = await this.client.get<T>(url, { params: _params })
     return response.data
   }
 
-  async post<T>(url: string, data?: unknown) {
-    const response = await this.client.post<T>(url, data)
+  async post<T>(url: string, _data?: unknown) {
+    const response = await this.client.post<T>(url, _data)
     return response.data
   }
 
-  async put<T>(url: string, data?: unknown) {
-    const response = await this.client.put<T>(url, data)
+  async put<T>(url: string, _data?: unknown) {
+    const response = await this.client.put<T>(url, _data)
     return response.data
   }
 
@@ -149,22 +163,15 @@ class ApiClient {
     }
   }
 
-  private notifyConnectionChange(connected: boolean) {
-    this.connectionListeners.forEach(listener => listener(connected))
+  private notifyConnectionChange(_connected: boolean) {
+    this.connectionListeners.forEach(listener => listener(_connected))
   }
 
-  onMessage<T>(type: string, handler: (data: T) => void) {
-    if (!this.messageHandlers.has(type)) {
-      this.messageHandlers.set(type, new Set())
-    }
-    this.messageHandlers.get(type)!.add(handler)
-
-    return () => {
-      this.messageHandlers.get(type)?.delete(handler)
-    }
+  onMessage<T>(type: string, handler: (_data: T) => void) {
+    return this.addHandler(type, handler)
   }
 
-  onConnectionChange(handler: (connected: boolean) => void) {
+  onConnectionChange(handler: (_connected: boolean) => void) {
     this.connectionListeners.add(handler)
     return () => this.connectionListeners.delete(handler)
   }

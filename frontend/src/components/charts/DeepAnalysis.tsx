@@ -8,6 +8,8 @@ import { cn } from '@/utils/cn'
 import { Card } from '@/components/ui'
 import { PremiumAreaChart } from './PremiumCharts'
 
+type TimeRange = '1h' | '6h' | '24h' | '7d'
+
 interface TimeSeriesPoint {
   time: string
   value: number
@@ -225,7 +227,7 @@ export function TrendAnalysis({ data, valueKey, title, unit = '', thresholds = [
             {['1h', '6h', '24h', '7d'].map(range => (
               <button
                 key={range}
-                onClick={() => setTimeRange(range as any)}
+                onClick={() => setTimeRange(range as TimeRange)}
                 className={cn(
                   'px-3 py-1.5 text-caption font-medium rounded-md transition-colors duration-150',
                   timeRange === range

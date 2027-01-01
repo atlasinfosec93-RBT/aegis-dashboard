@@ -1,6 +1,5 @@
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List, Optional
-import os
 
 
 class Settings(BaseSettings):
@@ -23,11 +22,11 @@ class Settings(BaseSettings):
     RELOAD: bool = True
 
     # CORS
-    ALLOWED_ORIGINS: List[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
-    ALLOWED_HOSTS: List[str] = ["*"]
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    ALLOWED_HOSTS: list[str] = ["*"]
 
     # Security
-    API_KEY: Optional[str] = None
+    API_KEY: str | None = None
     WS_AUTH_REQUIRED: bool = True
     RATE_LIMIT: int = 100
 

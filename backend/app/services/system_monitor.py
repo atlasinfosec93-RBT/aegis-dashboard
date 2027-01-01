@@ -1,144 +1,32 @@
-import psutil
 import platform
 import time
-from typing import List, Dict, Any, Optional
 from datetime import datetime
-from dataclasses import dataclass, asdict
+from typing import Any
+
+import psutil
 
 from app.core.exceptions import SystemMonitorError
-
-
-@dataclass
-class CpuCore:
-    core: int
-    usage: float
-    frequency: float
-
-
-@dataclass
-class CpuInfo:
-    usage: float
-    cores: List[CpuCore]
-    frequencies: List[float]
-    temperature: Optional[float]
-    model: str
-    vendor: str
-
-
-@dataclass
-class MemoryInfo:
-    total: int
-    used: int
-    free: int
-    available: int
-    buffers: int
-    cached: int
-    swap_total: int
-    swap_used: int
-    swap_free: int
-    usage_percent: float
-
-
-@dataclass
-class DiskInfo:
-    device: str
-    mountpoint: str
-    fstype: str
-    total: int
-    used: int
-    free: int
-    usage_percent: float
-    read_bytes: int
-    write_bytes: int
-    read_count: int
-    write_count: int
-
-
-@dataclass
-class NetworkAddress:
-    family: str
-    address: str
-    netmask: Optional[str] = None
-    broadcast: Optional[str] = None
-
-
-@dataclass
-class NetworkStats:
-    bytes_sent: int
-    bytes_recv: int
-    packets_sent: int
-    packets_recv: int
-    errin: int
-    errout: int
-    dropin: int
-    dropout: int
-
-
-@dataclass
-class NetworkInterface:
-    name: str
-    addresses: List[NetworkAddress]
-    stats: NetworkStats
-    is_up: bool
-    speed: int
-    mtu: int
-
-
-@dataclass
-class NetworkConnection:
-    fd: int
-    family: int
-    type: int
-    laddr: str
-    raddr: str
-    status: str
-    pid: int
-
-
-@dataclass
-class NetworkInfo:
-    interfaces: List[NetworkInterface]
-    connections: List[NetworkConnection]
-    bytes_sent: int
-    bytes_recv: int
-    packets_sent: int
-    packets_recv: int
-
-
-@dataclass
-class BatteryInfo:
-    percentage: float
-    health: float
-    status: str
-    capacity: int
-    design_capacity: int
-    cycles: int
-    voltage: float
-    current: float
-    temperature: Optional[float]
-    time_remaining: Optional[int]
-
-
-@dataclass
-class ProcessInfo:
-    pid: int
-    name: str
-    username: str
-    cpu_percent: float
-    memory_percent: float
-    memory_bytes: int
-    status: str
-    cmdline: str
-    create_time: float
-    num_threads: int
-    ppid: int
+from app.models.system import (
+    BatteryInfo,
+    CpuCore,
+    CpuInfo,
+    DiskInfo,
+    MemoryInfo,
+    NetworkAddress,
+    NetworkConnection,
+    NetworkInfo,
+    NetworkInterface,
+    NetworkStats,
+    ProcessInfo,
+    SystemOverview,
+)
 
 
 class SystemMonitor:
-    def __init__(self):
-        self._cpu_history: List[Dict[str, Any]] = []
-        self._memory_history: List[Dict[str, Any]] = []
-        self._network_history: List[Dict[str, Any]] = []
+    def __init__(self) -> None:
+        self._cpu_history: list[dict[str, Any]] = []
+        self._memory_history: list[dict[str, Any]] = []
+        self._network_history: list[dict[str, Any]] = []
         self._last_net_io = psutil.net_io_counters()
         self._last_disk_io = psutil.disk_io_counters()
         self._history_max_points = 3600
@@ -147,10 +35,10 @@ class SystemMonitor:
         try:
             usage = psutil.cpu_percent(interval=0.1)
             per_cpu = psutil.cpu_percent(interval=0.1, percpu=True)
-            freq = psutil.cpu_freq(percpu=True)
+            freq: list[Any] = psutil.cpu_freq(percpu=True) or []
 
             cores = []
-            for i, (u, f) in enumerate(zip(per_cpu, freq or [])):
+            for i, (u, f) in enumerate(zip(per_cpu, freq, strict=False)):
                 cores.append(CpuCore(core=i, usage=u, frequency=f.current if f else 0))
 
             frequencies = [f.current for f in freq] if freq else []
@@ -169,12 +57,12 @@ class SystemMonitor:
             model = platform.processor() or "Unknown"
             vendor = "Unknown"
             try:
-                with open('/proc/cpuinfo', 'r') as f:
+                with open('/proc/cpuinfo') as f:
                     for line in f:
-                        if line.startswith('vendor_id'):
+                        if isinstance(line, str) and line.startswith('vendor_id'):
                             vendor = line.split(':')[1].strip()
                             break
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             return CpuInfo(
@@ -186,7 +74,7 @@ class SystemMonitor:
                 vendor=vendor,
             )
         except Exception as e:
-            raise SystemMonitorError(f"Failed to get CPU info: {e}")
+            raise SystemMonitorError(f"Failed to get CPU info: {e}") from e
 
     def get_memory_info(self) -> MemoryInfo:
         try:
@@ -205,9 +93,9 @@ class SystemMonitor:
                 usage_percent=mem.percent,
             )
         except Exception as e:
-            raise SystemMonitorError(f"Failed to get memory info: {e}")
+            raise SystemMonitorError(f"Failed to get memory info: {e}") from e
 
-    def get_disk_info(self) -> List[DiskInfo]:
+    def get_disk_info(self) -> list[DiskInfo]:
         try:
             disks = []
             partitions = psutil.disk_partitions()
@@ -237,7 +125,7 @@ class SystemMonitor:
 
             return disks
         except Exception as e:
-            raise SystemMonitorError(f"Failed to get disk info: {e}")
+            raise SystemMonitorError(f"Failed to get disk info: {e}") from e
 
     def get_network_info(self) -> NetworkInfo:
         try:
@@ -296,15 +184,15 @@ class SystemMonitor:
             return NetworkInfo(
                 interfaces=interfaces,
                 connections=connections,
-                bytes_sent=total_io.bytes_sent,
-                bytes_recv=total_io.bytes_recv,
-                packets_sent=total_io.packets_sent,
-                packets_recv=total_io.packets_recv,
+                bytes_sent=total_io.bytes_sent if total_io else 0,
+                bytes_recv=total_io.bytes_recv if total_io else 0,
+                packets_sent=total_io.packets_sent if total_io else 0,
+                packets_recv=total_io.packets_recv if total_io else 0,
             )
         except Exception as e:
-            raise SystemMonitorError(f"Failed to get network info: {e}")
+            raise SystemMonitorError(f"Failed to get network info: {e}") from e
 
-    def get_battery_info(self) -> Optional[BatteryInfo]:
+    def get_battery_info(self) -> BatteryInfo | None:
         try:
             battery = psutil.sensors_battery()
             if not battery:
@@ -318,42 +206,37 @@ class SystemMonitor:
             current = 0.0
 
             try:
-                with open('/sys/class/power_supply/BAT0/capacity', 'r') as f:
+                with open('/sys/class/power_supply/BAT0/capacity') as f:
                     capacity = int(f.read().strip())
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             try:
-                with open('/sys/class/power_supply/BAT0/energy_full_design', 'r') as f:
+                with open('/sys/class/power_supply/BAT0/energy_full_design') as f:
                     design_capacity = int(f.read().strip())
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             try:
-                with open('/sys/class/power_supply/BAT0/cycle_count', 'r') as f:
+                with open('/sys/class/power_supply/BAT0/cycle_count') as f:
                     cycles = int(f.read().strip())
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             try:
-                with open('/sys/class/power_supply/BAT0/voltage_now', 'r') as f:
+                with open('/sys/class/power_supply/BAT0/voltage_now') as f:
                     voltage = int(f.read().strip()) / 1_000_000
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             try:
-                with open('/sys/class/power_supply/BAT0/current_now', 'r') as f:
+                with open('/sys/class/power_supply/BAT0/current_now') as f:
                     current = int(f.read().strip()) / 1_000_000
-            except (OSError, IOError):
+            except OSError:
                 pass
 
             if design_capacity > 0 and capacity > 0:
                 health = (capacity / design_capacity) * 100
-
-            status_map = {
-                psutil.POWER_TIME_UNKNOWN: 'unknown',
-                psutil.POWER_TIME_UNLIMITED: 'full',
-            }
 
             status = 'charging' if battery.power_plugged else 'discharging'
             if battery.percent >= 100:
@@ -374,7 +257,7 @@ class SystemMonitor:
         except Exception:
             return None
 
-    def get_processes(self) -> List[ProcessInfo]:
+    def get_processes(self) -> list[ProcessInfo]:
         try:
             processes = []
             for proc in psutil.process_iter(['pid', 'name', 'username', 'cpu_percent', 'memory_percent', 'memory_info', 'status', 'cmdline', 'create_time', 'num_threads', 'ppid']):
@@ -401,18 +284,18 @@ class SystemMonitor:
             processes.sort(key=lambda p: p.cpu_percent, reverse=True)
             return processes
         except Exception as e:
-            raise SystemMonitorError(f"Failed to get processes: {e}")
+            raise SystemMonitorError(f"Failed to get processes: {e}") from e
 
     def get_uptime(self) -> float:
         return time.time() - psutil.boot_time()
 
-    def get_load_average(self) -> List[float]:
+    def get_load_average(self) -> list[float]:
         try:
             return list(psutil.getloadavg())
         except (OSError, AttributeError):
             return [0.0, 0.0, 0.0]
 
-    def record_history(self):
+    def record_history(self) -> None:
         now = datetime.now().isoformat()
         cpu = self.get_cpu_info()
         mem = self.get_memory_info()
@@ -441,26 +324,26 @@ class SystemMonitor:
             if len(history) > self._history_max_points:
                 history.pop(0)
 
-    def get_cpu_history(self, points: int = 60) -> List[Dict[str, Any]]:
+    def get_cpu_history(self, points: int = 60) -> list[dict[str, Any]]:
         return self._cpu_history[-points:] if self._cpu_history else []
 
-    def get_memory_history(self, points: int = 60) -> List[Dict[str, Any]]:
+    def get_memory_history(self, points: int = 60) -> list[dict[str, Any]]:
         return self._memory_history[-points:] if self._memory_history else []
 
-    def get_network_history(self, points: int = 60) -> List[Dict[str, Any]]:
+    def get_network_history(self, points: int = 60) -> list[dict[str, Any]]:
         return self._network_history[-points:] if self._network_history else []
 
-    def get_overview(self) -> Dict[str, Any]:
-        return {
-            'cpu': asdict(self.get_cpu_info()),
-            'memory': asdict(self.get_memory_info()),
-            'disk': [asdict(d) for d in self.get_disk_info()],
-            'network': asdict(self.get_network_info()),
-            'battery': asdict(self.get_battery_info()) if self.get_battery_info() else None,
-            'uptime': self.get_uptime(),
-            'load_average': self.get_load_average(),
-            'timestamp': datetime.now().isoformat() + 'Z',
-        }
+    def get_overview(self) -> SystemOverview:
+        return SystemOverview(
+            cpu=self.get_cpu_info(),
+            memory=self.get_memory_info(),
+            disk=self.get_disk_info(),
+            network=self.get_network_info(),
+            battery=self.get_battery_info(),
+            uptime=self.get_uptime(),
+            load_average=self.get_load_average(),
+            timestamp=datetime.now().isoformat() + 'Z',
+        )
 
 
 system_monitor = SystemMonitor()

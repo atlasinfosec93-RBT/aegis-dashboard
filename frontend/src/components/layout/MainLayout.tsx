@@ -2,6 +2,7 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { Sidebar } from './Sidebar'
 import { Header } from './Header'
+import { OfflineBanner } from '@/components/ui'
 import { cn } from '@/utils/cn'
 
 export function MainLayout() {
@@ -29,6 +30,14 @@ export function MainLayout() {
 
   return (
     <div className="min-h-screen bg-aegis-bg-primary">
+      <OfflineBanner />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:p-4 focus:bg-aegis-bg-primary focus:text-aegis-accent focus:outline-none focus:ring-2 focus:ring-aegis-accent"
+      >
+        Skip to main content
+      </a>
+
       <Sidebar />
 
       <div
@@ -47,6 +56,7 @@ export function MainLayout() {
           )}
           id="main-content"
           tabIndex={-1}
+          role="main"
         >
           <div className="grid-bg min-h-full" style={{ backgroundPosition: 'center center' }}>
             <Outlet />

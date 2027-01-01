@@ -1,149 +1,30 @@
-import subprocess
-import json
 import re
-import psutil
-from typing import List, Dict, Any, Optional
-from dataclasses import dataclass, asdict
+import subprocess
 from datetime import datetime
 
-from app.core.exceptions import SecurityMonitorError
+import psutil
 
-
-@dataclass
-class FirewallRule:
-    id: str
-    action: str
-    direction: str
-    protocol: str
-    port: Optional[str] = None
-    source: Optional[str] = None
-    destination: Optional[str] = None
-    interface: Optional[str] = None
-    comment: Optional[str] = None
-    enabled: bool = True
-
-
-@dataclass
-class FirewallStatus:
-    active: bool
-    backend: str
-    default_policy: str
-    rules: List[FirewallRule]
-    logging: bool
-
-
-@dataclass
-class SshConfig:
-    port: int
-    permit_root_login: bool
-    password_authentication: bool
-    pubkey_authentication: bool
-    permit_empty_passwords: bool
-    max_auth_tries: int
-    client_alive_interval: int
-    client_alive_count_max: int
-    allow_users: Optional[List[str]] = None
-    deny_users: Optional[List[str]] = None
-    allow_groups: Optional[List[str]] = None
-    deny_groups: Optional[List[str]] = None
-
-
-@dataclass
-class FailedLogin:
-    ip: str
-    user: str
-    timestamp: str
-    count: int
-
-
-@dataclass
-class SshSession:
-    pid: int
-    user: str
-    ip: str
-    started: str
-    idle: str
-    command: Optional[str] = None
-
-
-@dataclass
-class SshStatus:
-    running: bool
-    config: SshConfig
-    failed_logins: List[FailedLogin]
-    active_sessions: List[SshSession]
-
-
-@dataclass
-class OpenPort:
-    port: int
-    protocol: str
-    process: str
-    pid: int
-    user: str
-    command: str
-    state: str
-    interface: str
-
-
-@dataclass
-class SecurityUpdate:
-    package: str
-    current_version: str
-    new_version: str
-    severity: str
-    type: str
-    description: str
-    cve: List[str]
-    reboot_required: bool
-
-
-@dataclass
-class SecurityAlert:
-    id: str
-    title: str
-    description: str
-    severity: str
-    source: str
-    timestamp: str
-    acknowledged: bool
-    metadata: Optional[Dict[str, Any]] = None
-
-
-@dataclass
-class AuditCheck:
-    id: str
-    title: str
-    description: str
-    status: str
-    severity: str
-    remediation: Optional[str] = None
-
-
-@dataclass
-class AuditCategory:
-    name: str
-    score: int
-    max_score: int
-    checks: List[AuditCheck]
-
-
-@dataclass
-class AuditResult:
-    score: int
-    max_score: int
-    passed: int
-    failed: int
-    warnings: int
-    categories: List[AuditCategory]
-    timestamp: str
+from app.models.security import (
+    AuditCategory,
+    AuditCheck,
+    AuditResult,
+    FailedLogin,
+    FirewallRule,
+    FirewallStatus,
+    OpenPort,
+    SecurityAlert,
+    SecurityUpdate,
+    SshConfig,
+    SshSession,
+    SshStatus,
+)
 
 
 class SecurityMonitor:
-    def __init__(self):
-        self._alerts: List[SecurityAlert] = []
+    def __init__(self) -> None:
+        self._alerts: list[SecurityAlert] = []
 
-    def _run_cmd(self, cmd: List[str]) -> str:
+    def _run_cmd(self, cmd: list[str]) -> str:
         try:
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
             return result.stdout.strip()
@@ -153,7 +34,7 @@ class SecurityMonitor:
     def get_firewall_status(self) -> FirewallStatus:
         backend = "unknown"
         active = False
-        rules = []
+        rules: list[FirewallRule] = []
         default_policy = "allow"
         logging = False
 
@@ -222,8 +103,8 @@ class SecurityMonitor:
             client_alive_interval=0,
             client_alive_count_max=3,
         )
-        failed_logins = []
-        active_sessions = []
+        failed_logins: list[FailedLogin] = []
+        active_sessions: list[SshSession] = []
 
         try:
             result = subprocess.run(['systemctl', 'is-active', 'ssh'], capture_output=True, text=True)
@@ -232,15 +113,17 @@ class SecurityMonitor:
             pass
 
         try:
-            with open('/etc/ssh/sshd_config', 'r') as f:
+            with open('/etc/ssh/sshd_config') as f:
                 content = f.read()
                 for line in content.split('\n'):
                     line = line.strip()
                     if line.startswith('#') or not line:
                         continue
-                    key, *value = line.split()
-                    value = ' '.join(value)
-                    key = key.lower()
+                    parts = line.split()
+                    if len(parts) < 2:
+                        continue
+                    key = parts[0].lower()
+                    value = ' '.join(parts[1:])
                     if key == 'port':
                         config.port = int(value)
                     elif key == 'permitrootlogin':
@@ -265,12 +148,12 @@ class SecurityMonitor:
                         config.allow_groups = value.split()
                     elif key == 'denygroups':
                         config.deny_groups = value.split()
-        except (OSError, IOError, ValueError):
+        except (OSError, ValueError):
             pass
 
         try:
             journal = self._run_cmd(['journalctl', '-u', 'ssh', '--since', '24 hours ago', '--no-pager'])
-            ip_counts: Dict[str, Dict[str, int]] = {}
+            ip_counts: dict[str, dict[str, int]] = {}
             for line in journal.split('\n'):
                 if 'Failed password' in line or 'Invalid user' in line:
                     ip_match = re.search(r'from (\d+\.\d+\.\d+\.\d+)', line)
@@ -316,7 +199,7 @@ class SecurityMonitor:
             active_sessions=active_sessions,
         )
 
-    def get_open_ports(self) -> List[OpenPort]:
+    def get_open_ports(self) -> list[OpenPort]:
         ports = []
         try:
             for conn in psutil.net_connections(kind='inet'):
@@ -347,7 +230,7 @@ class SecurityMonitor:
             pass
         return ports
 
-    def get_security_updates(self) -> List[SecurityUpdate]:
+    def get_security_updates(self) -> list[SecurityUpdate]:
         updates = []
         try:
             apt_output = self._run_cmd(['apt', 'list', '--upgradable', '2>/dev/null'])
@@ -443,10 +326,10 @@ class SecurityMonitor:
             timestamp=datetime.now().isoformat() + 'Z',
         )
 
-    def get_alerts(self) -> List[SecurityAlert]:
+    def get_alerts(self) -> list[SecurityAlert]:
         return self._alerts
 
-    def add_alert(self, alert: SecurityAlert):
+    def add_alert(self, alert: SecurityAlert) -> None:
         self._alerts.insert(0, alert)
         if len(self._alerts) > 1000:
             self._alerts = self._alerts[:1000]

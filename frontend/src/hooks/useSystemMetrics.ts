@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { systemService, systemApi } from '@/services'
+import { systemApi } from '@/services'
+import { api } from '@/services/api'
 import type { SystemOverview, CpuHistoryPoint, MemoryHistoryPoint, NetworkHistoryPoint, ProcessInfo } from '@/types/system'
 
 const REFRESH_INTERVAL = 5000
 const HISTORY_REFRESH_INTERVAL = 30000
 
 // Detect if running on static hosting (GitHub Pages, etc.) where WebSocket/backend is not available
-const isStaticHosting = typeof window !== 'undefined' && 
+const isStaticHosting = typeof window !== 'undefined' &&
   (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') === false &&
   !import.meta.env.VITE_API_URL
 
@@ -25,7 +26,7 @@ export function useSystemMetrics() {
 
   const fetchOverview = useCallback(async () => {
     try {
-      const data = await systemService.getOverview()
+      const data = await systemApi.getOverview()
       setOverview(data)
       setError(null)
     } catch (e) {
@@ -36,9 +37,9 @@ export function useSystemMetrics() {
   const fetchHistory = useCallback(async () => {
     try {
       const [cpu, memory, network] = await Promise.all([
-        systemService.getCpuHistory(),
-        systemService.getMemoryHistory(),
-        systemService.getNetworkHistory(),
+        systemApi.getCpuHistory('1h'),
+        systemApi.getMemoryHistory('1h'),
+        systemApi.getNetworkHistory('1h'),
       ])
       setCpuHistory(cpu)
       setMemoryHistory(memory)
@@ -65,29 +66,31 @@ export function useSystemMetrics() {
 
     // Only attempt WebSocket connection if not on static hosting and WS URL is configured
     if (!isStaticHosting && import.meta.env.VITE_WS_URL) {
-      const wsUrl = import.meta.env.VITE_WS_URL.replace('http', 'ws')
-      try {
-        const ws = new WebSocket(`${wsUrl}/ws/metrics`)
-        ws.onopen = () => setConnected(true)
-        ws.onclose = () => setConnected(false)
-        ws.onmessage = (event) => {
-          try {
-            const message = JSON.parse(event.data)
-            if (message.type === 'system:metrics' && message.payload) {
-              setOverview(prev => prev ? { ...prev, ...message.payload } : message.payload)
-            }
-          } catch (e) {
-            console.error('WS parse error:', e)
-          }
+      const cleanup = api.onMessage<{ cpu: number; memory: number; disk: number; network: { upload: number; download: number } }>(
+        'system:metrics',
+        (payload: { cpu: number; memory: number; disk: number; network: { upload: number; download: number } }) => {
+          setOverview(prev => prev ? {
+            ...prev,
+            cpu: { ...prev.cpu, usage: payload.cpu },
+            memory: { ...prev.memory, usagePercent: payload.memory },
+            disk: prev.disk.map(d => ({ ...d, usagePercent: payload.disk })),
+            network: { ...prev.network, bytesSent: payload.network.upload, bytesRecv: payload.network.download }
+          } : null)
         }
-        ws.onerror = () => setConnected(false)
+      )
+      wsCleanupRef.current = cleanup
 
-        return () => {
-          ws.close()
-        }
-      } catch (e) {
-        console.warn('WebSocket not available, using polling only')
-        setConnected(false)
+      const connectionCleanup = api.onConnectionChange((connected) => {
+        setConnected(connected)
+      })
+
+      api.connectWebSocket()
+
+      return () => {
+        cleanup()
+        connectionCleanup()
+        if (intervalRef.current) clearInterval(intervalRef.current)
+        if (historyIntervalRef.current) clearInterval(historyIntervalRef.current)
       }
     } else {
       setConnected(false)
@@ -123,7 +126,7 @@ export function useProcesses() {
 
   const fetchProcesses = useCallback(async () => {
     try {
-      const data = await systemService.getProcesses()
+      const data = await systemApi.getProcesses()
       setProcesses(data)
       setError(null)
     } catch (e) {
@@ -140,12 +143,8 @@ export function useProcesses() {
   }, [fetchProcesses])
 
   const killProcess = useCallback(async (pid: number) => {
-    try {
-      await systemService.killProcess(pid)
-      setProcesses(prev => prev.filter(p => p.pid !== pid))
-    } catch (e) {
-      throw e
-    }
+    await systemApi.killProcess(pid)
+    setProcesses(prev => prev.filter(p => p.pid !== pid))
   }, [])
 
   return {

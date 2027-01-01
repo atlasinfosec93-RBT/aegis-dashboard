@@ -74,7 +74,7 @@ export const reportsService = {
     URL.revokeObjectURL(link.href)
   },
 
-  async deleteReport(id: string): Promise<{ success: boolean }> {
+  async deleteReport(_id: string): Promise<{ success: boolean }> {
     await mockDelay()
     return { success: true }
   },

@@ -47,35 +47,42 @@ export function MetricCard({
   const TrendIcon = trendDirection === 'up' ? TrendingUp : trendDirection === 'down' ? TrendingDown : Minus
   const trendColor = trendDirection === 'up' ? 'text-aegis-success' : trendDirection === 'down' ? 'text-aegis-danger' : 'text-aegis-text-muted'
 
+  const trendText = trend
+    ? `${trendValue > 0 ? 'increased' : trendValue < 0 ? 'decreased' : 'unchanged'} by ${Math.abs(trendValue).toFixed(1)}%${trend.label ? ` ${trend.label}` : ''}`
+    : ''
+
   return (
     <Card
       variant={variant === 'highlight' ? 'elevated' : 'default'}
       className={cn('glass-card-hover', className)}
       padding="md"
+      role="region"
+      aria-label={title}
     >
       <div className="flex items-start justify-between">
         <div className="flex-1 min-w-0">
-          <p className="metric-label">{title}</p>
-          <div className="flex items-baseline gap-1 mt-1">
-            <span className="metric-value text-display-sm font-bold text-aegis-text-primary">
+          <p className="metric-label" id={`${title.toLowerCase().replace(/\s+/g, '-')}-label`}>{title}</p>
+          <div className="flex items-baseline gap-1 mt-1" aria-live="polite" aria-atomic="true">
+            <span className="metric-value text-display-sm font-bold text-aegis-text-primary" aria-label={`${title}: ${value}${unit ? ` ${unit}` : ''}`}>
               {value}
             </span>
             {unit && <span className="text-body-sm text-aegis-text-muted self-end mb-1">{unit}</span>}
           </div>
           {trend && (
-            <div className={cn('flex items-center gap-1 mt-2', trendColor)}>
-              <TrendIcon className="h-3.5 w-3.5" />
+            <div className={cn('flex items-center gap-1 mt-2', trendColor)} aria-live="polite" aria-atomic="true">
+              <TrendIcon className="h-3.5 w-3.5" aria-hidden="true" />
               <span className="text-caption font-medium">
                 {trendValue > 0 ? '+' : ''}{trendValue.toFixed(1)}%
               </span>
               {trend.label && (
                 <span className="text-caption text-aegis-text-muted">{trend.label}</span>
               )}
+              <span className="sr-only">{trendText}</span>
             </div>
           )}
         </div>
         {icon && (
-          <div className={cn('flex-shrink-0 p-2 rounded-lg', ICON_BG_COLORS[iconColor], ICON_COLORS[iconColor])}>
+          <div className={cn('flex-shrink-0 p-2 rounded-lg', ICON_BG_COLORS[iconColor], ICON_COLORS[iconColor])} aria-hidden="true">
             {icon}
           </div>
         )}
@@ -95,19 +102,25 @@ interface StatCardProps {
 
 export function StatCard({ label, value, unit, icon, color = 'accent', className }: StatCardProps) {
   return (
-    <Card variant="default" padding="md" className={cn('glass-card-hover text-center', className)}>
+    <Card
+      variant="default"
+      padding="md"
+      className={cn('glass-card-hover text-center', className)}
+      role="region"
+      aria-label={label}
+    >
       {icon && (
-        <div className={cn('flex justify-center mb-3', ICON_COLORS[color])}>
+        <div className={cn('flex justify-center mb-3', ICON_COLORS[color])} aria-hidden="true">
           {icon}
         </div>
       )}
-      <div className="flex items-baseline justify-center gap-1">
-        <span className={cn('metric-value text-display-md font-bold', ICON_COLORS[color])}>
+      <div className="flex items-baseline justify-center gap-1" aria-live="polite" aria-atomic="true">
+        <span className={cn('metric-value text-display-md font-bold', ICON_COLORS[color])} aria-label={`${label}: ${value}${unit ? ` ${unit}` : ''}`}>
           {value}
         </span>
         {unit && <span className="text-body-sm text-aegis-text-muted self-end mb-1">{unit}</span>}
       </div>
-      <p className="metric-label mt-2">{label}</p>
+      <p className="metric-label mt-2" id={`${label.toLowerCase().replace(/\s+/g, '-')}-label`}>{label}</p>
     </Card>
   )
 }

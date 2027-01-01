@@ -2,15 +2,13 @@ import { useMemo } from 'react'
 import { cn } from '@/utils/cn'
 import { Link } from 'react-router-dom'
 import {
-  Cpu, MemoryStick, HardDrive, Wifi, Battery, ShieldCheck,
-  AlertTriangle, TrendingUp, TrendingDown, ExternalLink,
-  RefreshCw, Download, Terminal
+  Cpu, MemoryStick, HardDrive, Battery, ShieldCheck,
+  AlertTriangle, RefreshCw, TrendingUp, TrendingDown, Download, Terminal
 } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { CircularProgress, LineChart, BarChart } from '@/components/charts'
 import { SystemVitals, AlertFeed, MetricCard } from '@/components/dashboard'
 import { useSystemMetrics, useSecurityAlerts } from '@/hooks'
-import { formatDistanceToNow } from 'date-fns'
 
 function SecurityScoreCard({ score, trend }: { score: number; trend?: number }) {
   const getScoreColor = (value: number) => {
@@ -22,9 +20,12 @@ function SecurityScoreCard({ score, trend }: { score: number; trend?: number }) 
 
   const color = getScoreColor(score)
   const label = score >= 80 ? 'Secure' : score >= 60 ? 'Good' : score >= 40 ? 'Fair' : 'Critical'
+  const trendText = trend !== undefined
+    ? `${trend >= 0 ? 'improved' : 'declined'} by ${Math.abs(trend).toFixed(1)}% vs last week`
+    : ''
 
   return (
-    <Card variant="elevated" padding="lg" className="relative overflow-hidden">
+    <Card variant="elevated" padding="lg" className="relative overflow-hidden" role="region" aria-label="Security health score">
       <div className="absolute inset-0 radial-glow" aria-hidden="true" />
       <div className="relative flex flex-col items-center">
         <div className="mb-6">
@@ -35,30 +36,32 @@ function SecurityScoreCard({ score, trend }: { score: number; trend?: number }) 
             color={color}
             label="Security Health"
             subLabel={label}
+            aria-label={`Security health score: ${score}%, ${label}`}
           />
         </div>
 
-        <div className="w-full grid grid-cols-3 gap-4 text-center">
-          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50">
+        <div className="w-full grid grid-cols-3 gap-4 text-center" role="list" aria-label="Security components">
+          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50" role="listitem">
             <p className="metric-label">Firewall</p>
-            <p className="metric-value text-heading-lg font-bold text-aegis-success">Active</p>
+            <p className="metric-value text-heading-lg font-bold text-aegis-success" aria-live="polite">Active</p>
           </div>
-          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50">
+          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50" role="listitem">
             <p className="metric-label">SSH</p>
-            <p className="metric-value text-heading-lg font-bold text-aegis-success">Hardened</p>
+            <p className="metric-value text-heading-lg font-bold text-aegis-success" aria-live="polite">Hardened</p>
           </div>
-          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50">
+          <div className="p-3 rounded-lg bg-aegis-bg-tertiary/50" role="listitem">
             <p className="metric-label">Updates</p>
-            <p className="metric-value text-heading-lg font-bold text-aegis-warning">3 Pending</p>
+            <p className="metric-value text-heading-lg font-bold text-aegis-warning" aria-live="polite">3 Pending</p>
           </div>
         </div>
 
         {trend !== undefined && (
-          <div className={cn('mt-4 flex items-center justify-center gap-1', trend >= 0 ? 'text-aegis-success' : 'text-aegis-danger')}>
-            {trend >= 0 ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
+          <div className={cn('mt-4 flex items-center justify-center gap-1', trend >= 0 ? 'text-aegis-success' : 'text-aegis-danger')} aria-live="polite" aria-atomic="true">
+            {trend >= 0 ? <TrendingUp className="h-4 w-4" aria-hidden="true" /> : <TrendingDown className="h-4 w-4" aria-hidden="true" />}
             <span className="text-body-sm font-medium">
               {trend >= 0 ? '+' : ''}{trend.toFixed(1)}% vs last week
             </span>
+            <span className="sr-only">{trendText}</span>
           </div>
         )}
       </div>
@@ -68,23 +71,23 @@ function SecurityScoreCard({ score, trend }: { score: number; trend?: number }) 
 
 function QuickActions() {
   return (
-    <Card variant="default" padding="md" className="glass-card-hover">
-      <h3 className="text-heading-sm font-semibold text-aegis-text-primary mb-4">Quick Actions</h3>
-      <div className="grid grid-cols-2 gap-3">
-        <Link to="/reports" className="btn-secondary w-full justify-center gap-2 hover:bg-aegis-accent/10 hover:border-aegis-accent/30">
-          <Download className="h-4 w-4" />
+    <Card variant="default" padding="md" className="glass-card-hover" role="region" aria-label="Quick actions">
+      <h3 className="text-heading-sm font-semibold text-aegis-text-primary mb-4" id="quick-actions-heading">Quick Actions</h3>
+      <div className="grid grid-cols-2 gap-3" role="list" aria-labelledby="quick-actions-heading">
+        <Link to="/reports" className="btn-secondary w-full justify-center gap-2 hover:bg-aegis-accent/10 hover:border-aegis-accent/30" role="listitem">
+          <Download className="h-4 w-4" aria-hidden="true" />
           Export Report
         </Link>
-        <Link to="/security" className="btn-secondary w-full justify-center gap-2">
-          <ShieldCheck className="h-4 w-4" />
+        <Link to="/security" className="btn-secondary w-full justify-center gap-2" role="listitem">
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
           Security Audit
         </Link>
-        <Link to="/system" className="btn-secondary w-full justify-center gap-2">
-          <Cpu className="h-4 w-4" />
+        <Link to="/system" className="btn-secondary w-full justify-center gap-2" role="listitem">
+          <Cpu className="h-4 w-4" aria-hidden="true" />
           System Details
         </Link>
-        <button className="btn-secondary w-full justify-center gap-2">
-          <Terminal className="h-4 w-4" />
+        <button className="btn-secondary w-full justify-center gap-2" role="listitem">
+          <Terminal className="h-4 w-4" aria-hidden="true" />
           Open Terminal
         </button>
       </div>
@@ -99,9 +102,9 @@ function SystemCharts({ cpuHistory, memoryHistory, networkHistory }: {
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <Card variant="default" padding="md" className="glass-card-hover">
+      <Card variant="default" padding="md" className="glass-card-hover" role="region" aria-label="CPU usage history chart">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-heading-sm font-semibold text-aegis-text-primary">CPU Usage History</h3>
+          <h3 className="text-heading-sm font-semibold text-aegis-text-primary" id="cpu-chart-title">CPU Usage History</h3>
           <span className="badge badge-neutral">Last 60 min</span>
         </div>
         <LineChart
@@ -113,12 +116,13 @@ function SystemCharts({ cpuHistory, memoryHistory, networkHistory }: {
           showGrid
           showXAxis
           yDomain={[0, 100]}
+          aria-label="CPU usage over the last 60 minutes"
         />
       </Card>
 
-      <Card variant="default" padding="md" className="glass-card-hover">
+      <Card variant="default" padding="md" className="glass-card-hover" role="region" aria-label="Memory usage history chart">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-heading-sm font-semibold text-aegis-text-primary">Memory Usage History</h3>
+          <h3 className="text-heading-sm font-semibold text-aegis-text-primary" id="memory-chart-title">Memory Usage History</h3>
           <span className="badge badge-neutral">Last 60 min</span>
         </div>
         <LineChart
@@ -130,12 +134,13 @@ function SystemCharts({ cpuHistory, memoryHistory, networkHistory }: {
           showGrid
           showXAxis
           yDomain={[0, 8 * 1024 * 1024 * 1024]}
+          aria-label="Memory usage over the last 60 minutes"
         />
       </Card>
 
-      <Card variant="default" padding="md" className="glass-card-hover lg:col-span-2">
+      <Card variant="default" padding="md" className="glass-card-hover lg:col-span-2" role="region" aria-label="Network throughput chart">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-heading-sm font-semibold text-aegis-text-primary">Network Throughput</h3>
+          <h3 className="text-heading-sm font-semibold text-aegis-text-primary" id="network-chart-title">Network Throughput</h3>
           <span className="badge badge-neutral">Last 60 min</span>
         </div>
         <BarChart
@@ -148,6 +153,7 @@ function SystemCharts({ cpuHistory, memoryHistory, networkHistory }: {
           showGrid
           showXAxis
           barSize={10}
+          aria-label="Network download and upload throughput over the last 60 minutes"
         />
       </Card>
     </div>
@@ -156,7 +162,7 @@ function SystemCharts({ cpuHistory, memoryHistory, networkHistory }: {
 
 export default function Overview() {
   const { overview, cpuHistory, memoryHistory, networkHistory, loading, error, connected, refresh } = useSystemMetrics()
-  const { alerts, loading: alertsLoading } = useSecurityAlerts()
+  const { alerts } = useSecurityAlerts()
 
   const securityScore = useMemo(() => {
     if (!overview) return 75

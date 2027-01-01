@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
-import { securityService } from '@/services'
+import { securityApi } from '@/services'
+import { api } from '@/services/api'
 import type { SecurityOverview, SecurityAlert, AuditResult } from '@/types/security'
 
 const REFRESH_INTERVAL = 10000
@@ -11,7 +12,7 @@ export function useSecurityOverview() {
 
   const fetchOverview = useCallback(async () => {
     try {
-      const data = await securityService.getOverview()
+      const data = await securityApi.getOverview()
       setOverview(data)
       setError(null)
     } catch (e) {
@@ -42,7 +43,7 @@ export function useSecurityAlerts() {
 
   const fetchAlerts = useCallback(async () => {
     try {
-      const data = await securityService.getAlerts()
+      const data = await securityApi.getAlerts()
       setAlerts(data)
       setError(null)
     } catch (e) {
@@ -53,12 +54,8 @@ export function useSecurityAlerts() {
   }, [])
 
   const acknowledge = useCallback(async (id: string) => {
-    try {
-      await securityService.acknowledgeAlert(id)
-      setAlerts(prev => prev.map(a => a.id === id ? { ...a, acknowledged: true } : a))
-    } catch (e) {
-      throw e
-    }
+    await securityApi.acknowledgeAlert(id)
+    setAlerts(prev => prev.map(a => a.id === id ? { ...a, acknowledged: true } : a))
   }, [])
 
   const dismiss = useCallback(async (id: string) => {
@@ -68,7 +65,16 @@ export function useSecurityAlerts() {
   useEffect(() => {
     fetchAlerts()
     const interval = setInterval(fetchAlerts, REFRESH_INTERVAL)
-    return () => clearInterval(interval)
+
+    // Also listen for real-time alerts via WebSocket
+    const cleanup = api.onMessage<{ alert: SecurityAlert }>('security:alert', (payload: { alert: SecurityAlert }) => {
+      setAlerts(prev => [payload.alert, ...prev])
+    })
+
+    return () => {
+      clearInterval(interval)
+      cleanup()
+    }
   }, [fetchAlerts])
 
   return {
@@ -88,7 +94,7 @@ export function useAudit() {
 
   const fetchAudit = useCallback(async () => {
     try {
-      const data = await securityService.getAudit()
+      const data = await securityApi.getAudit()
       setAudit(data)
       setError(null)
     } catch (e) {

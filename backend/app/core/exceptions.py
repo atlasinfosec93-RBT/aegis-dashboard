@@ -1,10 +1,11 @@
+from typing import Any
+
 from fastapi import HTTPException, Request
 from fastapi.responses import JSONResponse
-from typing import Any, Dict
 
 
 class AegisException(Exception):
-    def __init__(self, message: str, code: str = "INTERNAL_ERROR", status_code: int = 500, details: Dict[str, Any] | None = None):
+    def __init__(self, message: str, code: str = "INTERNAL_ERROR", status_code: int = 500, details: dict[str, Any] | None = None):
         self.message = message
         self.code = code
         self.status_code = status_code
@@ -13,12 +14,12 @@ class AegisException(Exception):
 
 
 class SystemMonitorError(AegisException):
-    def __init__(self, message: str, details: Dict[str, Any] | None = None):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
         super().__init__(message, "SYSTEM_MONITOR_ERROR", 500, details)
 
 
 class SecurityMonitorError(AegisException):
-    def __init__(self, message: str, details: Dict[str, Any] | None = None):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
         super().__init__(message, "SECURITY_MONITOR_ERROR", 500, details)
 
 
@@ -38,11 +39,13 @@ class NotFoundError(AegisException):
 
 
 class ValidationError(AegisException):
-    def __init__(self, message: str, details: Dict[str, Any] | None = None):
+    def __init__(self, message: str, details: dict[str, Any] | None = None):
         super().__init__(message, "VALIDATION_ERROR", 422, details)
 
 
-async def aegis_exception_handler(request: Request, exc: AegisException) -> JSONResponse:
+async def aegis_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, AegisException):
+        return await general_exception_handler(request, exc)
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -57,7 +60,9 @@ async def aegis_exception_handler(request: Request, exc: AegisException) -> JSON
     )
 
 
-async def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse:
+async def http_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, HTTPException):
+        return await general_exception_handler(request, exc)
     return JSONResponse(
         status_code=exc.status_code,
         content={

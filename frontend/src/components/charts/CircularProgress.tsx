@@ -39,7 +39,8 @@ export function CircularProgress({
   color = 'accent',
   animated = true,
   className,
-}: CircularProgressProps) {
+  'aria-label': ariaLabel,
+}: CircularProgressProps & { 'aria-label'?: string }) {
   const radius = (size - strokeWidth) / 2
   const circumference = 2 * Math.PI * radius
   const progress = Math.max(0, Math.min(100, value))
@@ -59,10 +60,12 @@ export function CircularProgress({
     }
   }, [progress, animated, circumference, offset])
 
+  const defaultAriaLabel = label ? `${label}: ${Math.round(progress)}%` : `${Math.round(progress)}%`
+
   return (
-    <div className={cn('relative flex flex-col items-center', className)}>
+    <div className={cn('relative flex flex-col items-center', className)} role="img" aria-label={ariaLabel || defaultAriaLabel}>
       <div className="relative" style={{ width: size, height: size }}>
-        <svg width={size} height={size} className="transform -rotate-90">
+        <svg width={size} height={size} className="transform -rotate-90" aria-hidden="true">
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -87,7 +90,7 @@ export function CircularProgress({
         </svg>
 
         {showValue && (
-          <div className="absolute inset-0 flex items-center justify-center">
+          <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
             <div className="text-center">
               <span className={cn('metric-value text-display-sm font-bold', color === 'danger' && 'text-aegis-danger', color === 'warning' && 'text-aegis-warning', color === 'success' && 'text-aegis-success', 'text-aegis-text-primary')}>
                 {Math.round(progress)}
@@ -99,7 +102,7 @@ export function CircularProgress({
       </div>
 
       {(label || subLabel) && (
-        <div className="mt-4 text-center">
+        <div className="mt-4 text-center" aria-hidden="true">
           {label && <p className="text-heading-sm font-medium text-aegis-text-primary">{label}</p>}
           {subLabel && <p className="text-body-sm text-aegis-text-muted mt-1">{subLabel}</p>}
         </div>
@@ -124,15 +127,20 @@ export function ProgressRing({
   color = 'accent',
   className,
   children,
-}: ProgressRingProps) {
+  'aria-label': ariaLabel,
+}: ProgressRingProps & { 'aria-label'?: string }) {
   const radius = (size - strokeWidth) / 2
   const circumference = 2 * Math.PI * radius
   const progress = Math.max(0, Math.min(100, value))
   const offset = circumference - (progress / 100) * circumference
 
+  const defaultAriaLabel = children
+    ? `${children}, ${Math.round(progress)}%`
+    : `${Math.round(progress)}%`
+
   return (
-    <div className={cn('relative', className)} style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="transform -rotate-90">
+    <div className={cn('relative', className)} style={{ width: size, height: size }} role="img" aria-label={ariaLabel || defaultAriaLabel}>
+      <svg width={size} height={size} className="transform -rotate-90" aria-hidden="true">
         <circle
           cx={size / 2}
           cy={size / 2}
@@ -153,7 +161,7 @@ export function ProgressRing({
           className={cn('progress-ring-circle', COLOR_MAP[color])}
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center">
+      <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
         {children || (
           <span className={cn('metric-value text-heading-sm font-bold', COLOR_MAP[color].replace('stroke-', 'text-'))}>
             {Math.round(progress)}%

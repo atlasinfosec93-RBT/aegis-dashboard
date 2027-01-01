@@ -10,7 +10,7 @@ services:
       - "8000:8000"
     environment:
       - DEBUG=true
-      - ALLOWED_ORIGINS=http://localhost:5173,http://frontend:5173
+      - ALLOWED_ORIGINS=["http://localhost:5173","http://frontend:5173"]
       - API_KEY=${AEGIS_API_KEY:-}
       - WS_AUTH_REQUIRED=true
       - METRICS_REFRESH_INTERVAL=2
@@ -41,6 +41,12 @@ services:
     depends_on:
       - backend
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://127.0.0.1:5173"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
 
   nginx:
     image: nginx:alpine

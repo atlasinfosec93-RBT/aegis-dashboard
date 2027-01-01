@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { FileText, Download, Trash2, Clock, Calendar, CheckCircle, XCircle, AlertTriangle, RefreshCw, Plus, Settings } from 'lucide-react'
+import { FileText, Download, Trash2, XCircle, RefreshCw, Plus, Settings } from 'lucide-react'
 import { Card } from '@/components/ui'
 import { reportsService } from '@/services'
-import type { ReportInfo } from '@/types/api'
+import type { ReportInfo, ReportSection } from '@/types/api'
 import { cn } from '@/utils/cn'
 import { formatDistanceToNow } from 'date-fns'
 
@@ -36,7 +36,7 @@ export default function Reports() {
   const [showGenerator, setShowGenerator] = useState(false)
   const [formData, setFormData] = useState<{
     timeRange: typeof TIME_RANGES[number]['value']
-    sections: string[]
+    sections: ReportSection[]
     format: 'pdf' | 'json' | 'csv'
   }>({
     timeRange: '24h',
@@ -61,7 +61,7 @@ export default function Reports() {
     try {
       const newReport = await reportsService.generateReport({
         timeRange: formData.timeRange,
-        sections: formData.sections as any,
+        sections: formData.sections,
         format: formData.format,
       })
       setReports(prev => [newReport, ...prev])
@@ -91,7 +91,7 @@ export default function Reports() {
     }
   }
 
-  const toggleSection = (section: string) => {
+  const toggleSection = (section: ReportSection) => {
     setFormData(prev => ({
       ...prev,
       sections: prev.sections.includes(section)

@@ -1,10 +1,9 @@
 import { useState } from 'react'
-import { Shield, ShieldCheck, ShieldAlert, Key, Lock, Unlock, AlertTriangle, CheckCircle, XCircle, Info, RefreshCw, ChevronDown, ChevronUp, ExternalLink, Download } from 'lucide-react'
+import { Shield, ShieldCheck, ShieldAlert, Key, Lock, Unlock, AlertTriangle, CheckCircle, XCircle, RefreshCw, ChevronDown, ChevronUp, ExternalLink, Download, Info } from 'lucide-react'
 import { Card } from '@/components/ui'
-import { CircularProgress, BarChart } from '@/components/charts'
+import { CircularProgress } from '@/components/charts'
 import { AlertFeed } from '@/components/dashboard'
 import { useSecurityOverview, useSecurityAlerts, useAudit } from '@/hooks'
-import type { FirewallRule, SecurityUpdate, OpenPort, AuditCategory, AuditCheck } from '@/types/security'
 import { cn } from '@/utils/cn'
 
 const SEVERITY_COLORS = {
@@ -23,11 +22,10 @@ const CHECK_STATUS = {
 
 export default function Security() {
   const { overview, loading, error, refresh } = useSecurityOverview()
-  const { alerts, loading: alertsLoading, acknowledge, dismiss } = useSecurityAlerts()
-  const { audit, loading: auditLoading } = useAudit()
+  const { alerts, acknowledge, dismiss } = useSecurityAlerts()
+  const { audit } = useAudit()
   const [expandedCategories, setExpandedCategories] = useState<string[]>([])
   const [firewallExpanded, setFirewallExpanded] = useState(false)
-  const [sshExpanded, setSshExpanded] = useState(false)
 
   const toggleCategory = (name: string) => {
     setExpandedCategories(prev => prev.includes(name) ? prev.filter(c => c !== name) : [...prev, name])
@@ -390,7 +388,7 @@ export default function Security() {
         </div>
       </Card>
 
-      <AlertFeed alerts={alerts} maxItems={10} onDismiss={dismiss} onAcknowledge={acknowledge} />
+      <AlertFeed alerts={alerts} maxItems={10} onDismiss={dismiss} _onAcknowledge={acknowledge} />
     </div>
   )
 }

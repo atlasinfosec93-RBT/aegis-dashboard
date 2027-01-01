@@ -27,6 +27,7 @@ interface BarChartProps {
   radius?: [number, number, number, number]
   className?: string
   yDomain?: [number | 'auto', number | 'auto']
+  ariaLabel?: string
 }
 
 const COLORS = {
@@ -49,6 +50,7 @@ export function BarChart({
   radius = [4, 4, 0, 0] as const,
   className,
   yDomain = [0, 'auto'] as const,
+  ariaLabel,
 }: BarChartProps) {
   if (!data.length) {
     return (
@@ -59,7 +61,12 @@ export function BarChart({
   }
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
+    <div
+      className={cn('w-full', className)}
+      style={{ height }}
+      role="img"
+      aria-label={ariaLabel || 'Bar chart visualization'}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <RechartsBarChart
           data={data}
@@ -122,7 +129,7 @@ export function BarChart({
             />
           )}
 
-          {dataKeys.map((dataKey, _index) => (
+          {dataKeys.map((dataKey) => (
             <Bar
               key={dataKey.key}
               dataKey={dataKey.key}
@@ -155,6 +162,7 @@ interface StackedBarChartProps {
   showYAxis?: boolean
   showTooltip?: boolean
   className?: string
+  ariaLabel?: string
 }
 
 export function StackedBarChart({
@@ -166,6 +174,7 @@ export function StackedBarChart({
   showYAxis = false,
   showTooltip = true,
   className,
+  ariaLabel,
 }: StackedBarChartProps) {
   if (!data.length) {
     return (
@@ -176,7 +185,12 @@ export function StackedBarChart({
   }
 
   return (
-    <div className={cn('w-full', className)} style={{ height }}>
+    <div
+      className={cn('w-full', className)}
+      style={{ height }}
+      role="img"
+      aria-label={ariaLabel || 'Stacked bar chart visualization'}
+    >
       <ResponsiveContainer width="100%" height="100%">
         <RechartsBarChart
           data={data}
@@ -236,7 +250,7 @@ export function StackedBarChart({
             />
           )}
 
-          {dataKeys.map((dataKey, _index) => (
+          {dataKeys.map((dataKey) => (
             <Bar
               key={dataKey.key}
               dataKey={dataKey.key}

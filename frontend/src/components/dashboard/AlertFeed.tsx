@@ -16,8 +16,8 @@ interface Alert {
 interface AlertFeedProps {
   alerts: Alert[]
   maxItems?: number
-  onDismiss?: (id: string) => void
-  onAcknowledge?: (id: string) => void
+  onDismiss?: (_id: string) => void
+  _onAcknowledge?: (_id: string) => void
   onViewAll?: () => void
   className?: string
 }
@@ -29,14 +29,21 @@ const SEVERITY_CONFIG = {
   success: { icon: CheckCircle, color: 'text-aegis-success', bg: 'bg-aegis-success/10', border: 'border-aegis-success/20', label: 'Success' },
 }
 
-export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, className }: AlertFeedProps) {
+export function AlertFeed({ alerts, maxItems = 5, onDismiss, _onAcknowledge, onViewAll, className }: AlertFeedProps) {
   const displayAlerts = alerts.slice(0, maxItems)
 
   if (!displayAlerts.length) {
     return (
-      <Card variant="default" padding="md" className={cn('glass-card-hover', className)}>
+      <Card
+        variant="default"
+        padding="md"
+        className={cn('glass-card-hover', className)}
+        role="status"
+        aria-live="polite"
+        aria-label="Security alerts"
+      >
         <div className="flex flex-col items-center justify-center py-8 text-center">
-          <CheckCircle className="h-12 w-12 text-aegis-success/50 mb-3" />
+          <CheckCircle className="h-12 w-12 text-aegis-success/50 mb-3" aria-hidden="true" />
           <p className="text-body text-aegis-text-secondary">No security alerts</p>
           <p className="text-body-sm text-aegis-text-muted mt-1">All systems operating normally</p>
         </div>
@@ -45,20 +52,29 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
   }
 
   return (
-    <Card variant="default" padding="none" className={cn('overflow-hidden', className)}>
+    <Card
+      variant="default"
+      padding="none"
+      className={cn('overflow-hidden', className)}
+      role="region"
+      aria-label="Security alerts"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       <div className="px-6 py-4 border-b border-aegis-border/50 flex items-center justify-between">
-        <h3 className="text-heading-sm font-semibold text-aegis-text-primary">Security Alerts</h3>
+        <h3 className="text-heading-sm font-semibold text-aegis-text-primary" id="alerts-heading">Security Alerts</h3>
         {onViewAll && (
           <button
             onClick={onViewAll}
             className="text-caption text-aegis-accent hover:text-aegis-accent-dim font-medium flex items-center gap-1"
+            aria-label={`View all ${alerts.length} alerts`}
           >
             View all
-            <ChevronRight className="h-3.5 w-3.5" />
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
           </button>
         )}
       </div>
-      <div className="divide-y divide-aegis-border/50">
+      <div className="divide-y divide-aegis-border/50" role="list" aria-labelledby="alerts-heading">
         {displayAlerts.map((alert) => {
           const config = SEVERITY_CONFIG[alert.severity]
           const Icon = config.icon
@@ -68,10 +84,12 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
             <div
               key={alert.id}
               className="px-6 py-4 hover:bg-aegis-bg-tertiary/50 transition-colors duration-150"
+              role="listitem"
+              aria-label={`${config.label} alert: ${alert.title}`}
             >
               <div className="flex items-start gap-3">
-                <div className={cn('flex-shrink-0 p-1.5 rounded-lg', config.bg)}>
-                  <Icon className={cn('h-4 w-4', config.color)} />
+                <div className={cn('flex-shrink-0 p-1.5 rounded-lg', config.bg)} aria-hidden="true">
+                  <Icon className={cn('h-4 w-4', config.color)} aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
@@ -79,18 +97,18 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
                       {alert.title}
                     </h4>
                     <div className="flex items-center gap-2">
-                      <span className={cn('badge', `badge-${alert.severity === 'critical' ? 'danger' : alert.severity}`)}>
+                      <span className={cn('badge', `badge-${alert.severity === 'critical' ? 'danger' : alert.severity}`)} role="status" aria-live="polite">
                         {config.label}
                       </span>
-                      <span className="text-caption text-aegis-text-muted">
+                      <time className="text-caption text-aegis-text-muted" dateTime={time.toISOString()}>
                         {formatDistanceToNow(time, { addSuffix: true })}
-                      </span>
+                      </time>
                     </div>
                   </div>
                   <p className="text-body-sm text-aegis-text-muted mt-1 line-clamp-2">{alert.description}</p>
                   {alert.source && (
                     <p className="text-caption text-aegis-text-muted mt-2 flex items-center gap-1">
-                      <Clock className="h-3 w-3" />
+                      <Clock className="h-3 w-3" aria-hidden="true" />
                       Source: {alert.source}
                     </p>
                   )}
@@ -104,7 +122,7 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
                     className="flex-shrink-0 btn-ghost p-1.5 opacity-0 group-hover:opacity-100 transition-opacity text-aegis-text-muted hover:text-aegis-danger"
                     aria-label={`Dismiss alert: ${alert.title}`}
                   >
-                    <XCircle className="h-4 w-4" />
+                    <XCircle className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -117,6 +135,7 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
           <button
             onClick={onViewAll}
             className="w-full btn-secondary text-sm"
+            aria-label={`View all ${alerts.length} alerts`}
           >
             View all {alerts.length} alerts
           </button>
@@ -128,7 +147,7 @@ export function AlertFeed({ alerts, maxItems = 5, onDismiss, onViewAll, classNam
 
 interface AlertItemProps {
   alert: Alert
-  onDismiss?: (id: string) => void
+  onDismiss?: (_id: string) => void
 }
 
 export function AlertItem({ alert, onDismiss }: AlertItemProps) {
@@ -137,27 +156,27 @@ export function AlertItem({ alert, onDismiss }: AlertItemProps) {
   const time = new Date(alert.timestamp)
 
   return (
-    <div className={cn('glass-card p-4', config.border)}>
+    <div className={cn('glass-card p-4', config.border)} role="alert" aria-live="assertive" aria-atomic="true">
       <div className="flex items-start gap-3">
-        <div className={cn('flex-shrink-0 p-2 rounded-lg', config.bg)}>
-          <Icon className={cn('h-5 w-5', config.color)} />
+        <div className={cn('flex-shrink-0 p-2 rounded-lg', config.bg)} aria-hidden="true">
+          <Icon className={cn('h-5 w-5', config.color)} aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <h4 className="text-body font-medium text-aegis-text-primary">{alert.title}</h4>
             <div className="flex items-center gap-2">
-              <span className={cn('badge', `badge-${alert.severity === 'critical' ? 'danger' : alert.severity}`)}>
+              <span className={cn('badge', `badge-${alert.severity === 'critical' ? 'danger' : alert.severity}`)} role="status" aria-live="polite">
                 {config.label}
               </span>
-              <span className="text-caption text-aegis-text-muted">
+              <time className="text-caption text-aegis-text-muted" dateTime={time.toISOString()}>
                 {formatDistanceToNow(time, { addSuffix: true })}
-              </span>
+              </time>
             </div>
           </div>
           <p className="text-body-sm text-aegis-text-muted mt-2">{alert.description}</p>
           {alert.source && (
             <p className="text-caption text-aegis-text-muted mt-3 flex items-center gap-1">
-              <Clock className="h-3 w-3" />
+              <Clock className="h-3 w-3" aria-hidden="true" />
               Source: {alert.source}
             </p>
           )}
@@ -168,7 +187,7 @@ export function AlertItem({ alert, onDismiss }: AlertItemProps) {
             className="flex-shrink-0 btn-ghost p-2 text-aegis-text-muted hover:text-aegis-danger"
             aria-label={`Dismiss alert: ${alert.title}`}
           >
-            <XCircle className="h-4 w-4" />
+            <XCircle className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
       </div>

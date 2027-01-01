@@ -1,38 +1,28 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
-from typing import List, Optional
+from typing import Any
 
-from app.services.reports import reports_service, ReportInfo
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
+
 from app.core.security import verify_api_key
+from app.models.reports import ReportRequest
+from app.services.reports import reports_service
 
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-class ReportRequest(BaseModel):
-    time_range: str
-    sections: List[str]
-    format: str = "json"
-
-
-class ReportResponse(BaseModel):
-    success: bool
-    data: ReportInfo
-
-
-@router.post("/generate", response_model=ReportResponse)
-async def generate_report(request: ReportRequest, api_key: bool = Depends(verify_api_key)):
+@router.post("/generate")
+async def generate_report(request: ReportRequest, api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     report = reports_service.generate_report(request.time_range, request.sections, request.format)
-    return {"success": True, "data": report}
+    return {"success": True, "data": report.model_dump()}
 
 
 @router.get("/history")
-async def get_reports(api_key: bool = Depends(verify_api_key)):
-    return {"success": True, "data": [r.__dict__ for r in reports_service.get_reports()]}
+async def get_reports(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
+    return {"success": True, "data": [r.model_dump() for r in reports_service.get_reports()]}
 
 
 @router.get("/download/{report_id}")
-async def download_report(report_id: str, api_key: bool = Depends(verify_api_key)):
+async def download_report(report_id: str, api_key: bool = Depends(verify_api_key)) -> FileResponse:
     report = reports_service.get_report(report_id)
     if not report:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -49,7 +39,7 @@ async def download_report(report_id: str, api_key: bool = Depends(verify_api_key
 
 
 @router.delete("/{report_id}")
-async def delete_report(report_id: str, api_key: bool = Depends(verify_api_key)):
+async def delete_report(report_id: str, api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
     success = reports_service.delete_report(report_id)
     if not success:
         raise HTTPException(status_code=404, detail="Report not found")
@@ -57,5 +47,5 @@ async def delete_report(report_id: str, api_key: bool = Depends(verify_api_key))
 
 
 @router.get("/scheduled")
-async def get_scheduled_reports(api_key: bool = Depends(verify_api_key)):
-    return {"success": True, "data": reports_service.get_scheduled_reports()}
+async def get_scheduled_reports(api_key: bool = Depends(verify_api_key)) -> dict[str, Any]:
+    return {"success": True, "data": [r.model_dump() for r in reports_service.get_scheduled_reports()]}
